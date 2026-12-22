@@ -1,0 +1,755 @@
+ examples/README.md              |  33 +++++++++-
+ examples/_language_samples.py   | 143 ++++++++++++++++++++++++++++++++++++++++
+ examples/language_da.py         |  14 ++++
+ examples/language_de.py         |  14 ++++
+ examples/language_en.py         |  14 ++++
+ examples/language_es.py         |  14 ++++
+ examples/language_fi.py         |  14 ++++
+ examples/language_fr.py         |  14 ++++
+ examples/language_hi.py         |  14 ++++
+ examples/language_it.py         |  14 ++++
+ examples/language_ja.py         |  14 ++++
+ examples/language_ko.py         |  14 ++++
+ examples/language_nl.py         |  14 ++++
+ examples/language_pt.py         |  14 ++++
+ examples/language_ru.py         |  14 ++++
+ examples/language_sv.py         |  14 ++++
+ examples/language_sw.py         |  14 ++++
+ examples/language_tr.py         |  14 ++++
+ examples/run_all.py             |   2 +-
+ tests/test_examples_runner.py   |  63 +++++++++++++++++-
+ tests/test_language_examples.py | 121 ++++++++++++++++++++++++++++++++++
+ 21 files changed, 581 insertions(+), 5 deletions(-)
+
+diff --git a/examples/README.md b/examples/README.md
+index 1d33e92..0bf3694 100644
+--- a/examples/README.md
++++ b/examples/README.md
+@@ -1,6 +1,6 @@
+ # KittenSynth examples
+
+-These examples use already prepared, speakable English text. They do not perform semantic text preparation or written-form expansion. The first managed run may download model assets; subsequent runs reuse the cache.
++These examples synthesize prepared, speakable text. They do not perform semantic text preparation or written-form expansion. The first managed run may download model assets; subsequent runs reuse the cache.
+
+ Managed examples need an ONNX Runtime provider and a working G2P runtime. For a CPU setup with bundled G2P:
+
+@@ -10,7 +10,36 @@ python -m pip install "kittensynth[cpu,bundled-g2p]"
+
+ For GPU inference, install `kittensynth[gpu]` and a supported G2P runtime. A bare `pip install kittensynth` is provider-neutral and does not install ONNX Runtime.
+
+-Generated WAVs and manifests are written below `example-artefacts/` unless `KITTENSYNTH_EXAMPLE_OUTPUT_DIR` points to another output directory. Generated files are intentionally gitignored. `basic.py` and `all_voices.py` both use packaged per-model static gains by default. Pass `--raw` to `all_voices.py` to disable calibration for comparison.
++## Multilingual listening examples
++
++Each `language_*.py` script synthesizes the same short sample for the supported model families in that language, using explicit language-appropriate voices and calibrated voice levels. Nano and Pico are available for de, en, es, fr, hi, it, pt, and ru. Mini is available for all 16 languages below.
++
++| Language          | Families         | Command                          |
++| ----------------- | ---------------- | -------------------------------- |
++| Danish (`da`)     | Mini             | `python examples/language_da.py` |
++| German (`de`)     | Nano, Pico, Mini | `python examples/language_de.py` |
++| English (`en`)    | Nano, Pico, Mini | `python examples/language_en.py` |
++| Spanish (`es`)    | Nano, Pico, Mini | `python examples/language_es.py` |
++| Finnish (`fi`)    | Mini             | `python examples/language_fi.py` |
++| French (`fr`)     | Nano, Pico, Mini | `python examples/language_fr.py` |
++| Hindi (`hi`)      | Nano, Pico, Mini | `python examples/language_hi.py` |
++| Italian (`it`)    | Nano, Pico, Mini | `python examples/language_it.py` |
++| Japanese (`ja`)   | Mini             | `python examples/language_ja.py` |
++| Korean (`ko`)     | Mini             | `python examples/language_ko.py` |
++| Dutch (`nl`)      | Mini             | `python examples/language_nl.py` |
++| Portuguese (`pt`) | Nano, Pico, Mini | `python examples/language_pt.py` |
++| Russian (`ru`)    | Nano, Pico, Mini | `python examples/language_ru.py` |
++| Swedish (`sv`)    | Mini             | `python examples/language_sv.py` |
++| Swahili (`sw`)    | Mini             | `python examples/language_sw.py` |
++| Turkish (`tr`)    | Mini             | `python examples/language_tr.py` |
++
++Each generated file is named `language_<code>/<family>-<code>.wav` under `example-artefacts/`, for example `example-artefacts/language_en/nano-en.wav`. Set `KITTENSYNTH_EXAMPLE_OUTPUT_DIR` to use another output root. The English example creates three WAVs; Mini-only languages create one.
++
++The first run for a language may download its model assets. Running the all-examples runner can download many large assets and take considerable time. It runs each script in an isolated output directory, checks generated WAVs, and reports failures while continuing to the next script by default.
++
++## Other examples
++
++`basic.py` and `all_voices.py` use packaged per-model static gains by default. Pass `--raw` to `all_voices.py` to disable calibration for comparison.
+
+ ```bash
+ python examples/basic.py
+diff --git a/examples/_language_samples.py b/examples/_language_samples.py
+new file mode 100644
+index 0000000..0bd04d6
+--- /dev/null
++++ b/examples/_language_samples.py
+@@ -0,0 +1,143 @@
++"""Shared multilingual Kitten TTS 2 listening examples."""
++
++from __future__ import annotations
++
++from dataclasses import dataclass
++from pathlib import Path
++
++from kittensynth import KittenVoice, SynthesisConfig, VoiceLevelConfig
++
++if __package__:
++    from ._output import artefact_path
++else:
++    from _output import artefact_path
++
++
++@dataclass(frozen=True, slots=True)
++class ModelChoice:
++    model_id: str
++    voice: str
++
++
++@dataclass(frozen=True, slots=True)
++class LanguageSample:
++    text: str
++    families: tuple[tuple[str, ModelChoice], ...]
++
++
++LANGUAGE_SAMPLES = {
++    "da": LanguageSample(
++        "Hej! Dette er en kort dansk stemmeprøve fra KittenSynth.",
++        (("mini", ModelChoice("kitten-tts-2-mini-da-int8", "da-freja")),),
++    ),
++    "de": LanguageSample(
++        "Guten Tag! Dies ist eine kurze deutsche Hörprobe von KittenSynth.",
++        (
++            ("nano", ModelChoice("kitten-tts-2-nano-de-int8", "de-anna")),
++            ("pico", ModelChoice("kitten-tts-2-pico-de-int8", "de-anna")),
++            ("mini", ModelChoice("kitten-tts-2-mini-de-int8", "de-diana")),
++        ),
++    ),
++    "en": LanguageSample(
++        "Hello! This is a short English listening sample from KittenSynth.",
++        (
++            ("nano", ModelChoice("kitten-tts-2-nano-en-int8", "en-edith")),
++            ("pico", ModelChoice("kitten-tts-2-pico-en-int8", "en-edith")),
++            ("mini", ModelChoice("kitten-tts-2-mini-en-int8", "en-edith")),
++        ),
++    ),
++    "es": LanguageSample(
++        "¡Hola! Esta es una breve muestra de voz en español de KittenSynth.",
++        (
++            ("nano", ModelChoice("kitten-tts-2-nano-es-int8", "es-sofia")),
++            ("pico", ModelChoice("kitten-tts-2-pico-es-int8", "es-sofia")),
++            ("mini", ModelChoice("kitten-tts-2-mini-es-int8", "es-carmen")),
++        ),
++    ),
++    "fi": LanguageSample(
++        "Hei! Tämä on lyhyt suomenkielinen ääninäyte KittenSynthistä.",
++        (("mini", ModelChoice("kitten-tts-2-mini-fi-int8", "fi-aino")),),
++    ),
++    "fr": LanguageSample(
++        "Bonjour ! Voici un court extrait vocal français de KittenSynth.",
++        (
++            ("nano", ModelChoice("kitten-tts-2-nano-fr-int8", "fr-juliette")),
++            ("pico", ModelChoice("kitten-tts-2-pico-fr-int8", "fr-amelie")),
++            ("mini", ModelChoice("kitten-tts-2-mini-fr-int8", "fr-chloe")),
++        ),
++    ),
++    "hi": LanguageSample(
++        "नमस्ते! यह KittenSynth का एक छोटा हिंदी आवाज़ नमूना है।",
++        (
++            ("nano", ModelChoice("kitten-tts-2-nano-hi-int8", "hi-ananya")),
++            ("pico", ModelChoice("kitten-tts-2-pico-hi-int8", "hi-arjun")),
++            ("mini", ModelChoice("kitten-tts-2-mini-hi-int8", "hi-ananya")),
++        ),
++    ),
++    "it": LanguageSample(
++        "Ciao! Questo è un breve esempio vocale in italiano di KittenSynth.",
++        (
++            ("nano", ModelChoice("kitten-tts-2-nano-it-int8", "it-alessandro")),
++            ("pico", ModelChoice("kitten-tts-2-pico-it-int8", "it-alessandro")),
++            ("mini", ModelChoice("kitten-tts-2-mini-it-int8", "it-chiara")),
++        ),
++    ),
++    "ja": LanguageSample(
++        "こんにちは。これは KittenSynth の短い日本語音声サンプルです。",
++        (("mini", ModelChoice("kitten-tts-2-mini-ja-int8", "ja-aoi")),),
++    ),
++    "ko": LanguageSample(
++        "안녕하세요! KittenSynth의 짧은 한국어 음성 샘플입니다.",
++        (("mini", ModelChoice("kitten-tts-2-mini-ko-int8", "ko-seoyeon")),),
++    ),
++    "nl": LanguageSample(
++        "Hallo! Dit is een kort Nederlandstalig stemvoorbeeld van KittenSynth.",
++        (("mini", ModelChoice("kitten-tts-2-mini-nl-int8", "nl-fenna")),),
++    ),
++    "pt": LanguageSample(
++        "Olá! Esta é uma breve amostra de voz em português do KittenSynth.",
++        (
++            ("nano", ModelChoice("kitten-tts-2-nano-pt-int8", "pt-caio")),
++            ("pico", ModelChoice("kitten-tts-2-pico-pt-int8", "pt-caio")),
++            ("mini", ModelChoice("kitten-tts-2-mini-pt-int8", "pt-beatriz")),
++        ),
++    ),
++    "ru": LanguageSample(
++        "Здравствуйте! Это короткий образец русской речи от KittenSynth.",
++        (
++            ("nano", ModelChoice("kitten-tts-2-nano-ru-int8", "ru-alexei")),
++            ("pico", ModelChoice("kitten-tts-2-pico-ru-int8", "ru-alexei")),
++            ("mini", ModelChoice("kitten-tts-2-mini-ru-int8", "ru-anastasia")),
++        ),
++    ),
++    "sv": LanguageSample(
++        "Hej! Det här är ett kort svenskt röstprov från KittenSynth.",
++        (("mini", ModelChoice("kitten-tts-2-mini-sv-int8", "sv-astrid")),),
++    ),
++    "sw": LanguageSample(
++        "Habari! Huu ni mfano mfupi wa sauti ya Kiswahili kutoka KittenSynth.",
++        (("mini", ModelChoice("kitten-tts-2-mini-sw-int8", "sw-neema")),),
++    ),
++    "tr": LanguageSample(
++        "Merhaba! Bu, KittenSynth'ten kısa bir Türkçe ses örneğidir.",
++        (("mini", ModelChoice("kitten-tts-2-mini-tr-int8", "tr-elif")),),
++    ),
++}
++
++
++def run_language(language: str) -> int:
++    """Synthesize a sample for every family available in one language."""
++    sample = LANGUAGE_SAMPLES[language]
++    config = SynthesisConfig(
++        speed=1.0,
++        voice_level=VoiceLevelConfig(mode="calibrated"),
++    )
++
++    for family, choice in sample.families:
++        with KittenVoice.from_pretrained(choice.model_id) as model:
++            result = model.synthesize_prepared(sample.text, voice=choice.voice, config=config)
++            wav_path = artefact_path(Path(f"language_{language}") / f"{family}-{language}.wav")
++            result.save_wav(wav_path)
++            print(f"Model: {model.model_id}\nVoice: {result.voice}\nWAV: {wav_path}")
++
++    return 0
+diff --git a/examples/language_da.py b/examples/language_da.py
+new file mode 100644
+index 0000000..a23963b
+--- /dev/null
++++ b/examples/language_da.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("da")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/language_de.py b/examples/language_de.py
+new file mode 100644
+index 0000000..b7acbf1
+--- /dev/null
++++ b/examples/language_de.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("de")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/language_en.py b/examples/language_en.py
+new file mode 100644
+index 0000000..d37e694
+--- /dev/null
++++ b/examples/language_en.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("en")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/language_es.py b/examples/language_es.py
+new file mode 100644
+index 0000000..b6eb7ff
+--- /dev/null
++++ b/examples/language_es.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("es")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/language_fi.py b/examples/language_fi.py
+new file mode 100644
+index 0000000..51d4013
+--- /dev/null
++++ b/examples/language_fi.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("fi")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/language_fr.py b/examples/language_fr.py
+new file mode 100644
+index 0000000..1f5ee27
+--- /dev/null
++++ b/examples/language_fr.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("fr")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/language_hi.py b/examples/language_hi.py
+new file mode 100644
+index 0000000..f622394
+--- /dev/null
++++ b/examples/language_hi.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("hi")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/language_it.py b/examples/language_it.py
+new file mode 100644
+index 0000000..1731a52
+--- /dev/null
++++ b/examples/language_it.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("it")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/language_ja.py b/examples/language_ja.py
+new file mode 100644
+index 0000000..498b724
+--- /dev/null
++++ b/examples/language_ja.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("ja")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/language_ko.py b/examples/language_ko.py
+new file mode 100644
+index 0000000..cdae24b
+--- /dev/null
++++ b/examples/language_ko.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("ko")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/language_nl.py b/examples/language_nl.py
+new file mode 100644
+index 0000000..98c1764
+--- /dev/null
++++ b/examples/language_nl.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("nl")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/language_pt.py b/examples/language_pt.py
+new file mode 100644
+index 0000000..fbda17a
+--- /dev/null
++++ b/examples/language_pt.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("pt")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/language_ru.py b/examples/language_ru.py
+new file mode 100644
+index 0000000..0bfc1d3
+--- /dev/null
++++ b/examples/language_ru.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("ru")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/language_sv.py b/examples/language_sv.py
+new file mode 100644
+index 0000000..a5903f9
+--- /dev/null
++++ b/examples/language_sv.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("sv")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/language_sw.py b/examples/language_sw.py
+new file mode 100644
+index 0000000..dcdcbe8
+--- /dev/null
++++ b/examples/language_sw.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("sw")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/language_tr.py b/examples/language_tr.py
+new file mode 100644
+index 0000000..94dc08c
+--- /dev/null
++++ b/examples/language_tr.py
+@@ -0,0 +1,14 @@
++from __future__ import annotations
++
++if __package__:
++    from ._language_samples import run_language
++else:
++    from _language_samples import run_language
++
++
++def main() -> int:
++    return run_language("tr")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/examples/run_all.py b/examples/run_all.py
+index ed26ae1..aec2b71 100644
+--- a/examples/run_all.py
++++ b/examples/run_all.py
+@@ -18,7 +18,7 @@ except ModuleNotFoundError:
+     from _output import PROJECT_ROOT, artefact_dir
+
+ _OUTPUT_ENV = "KITTENSYNTH_EXAMPLE_OUTPUT_DIR"
+-_EXCLUDED = {"__init__.py", "_output.py", "run_all.py"}
++_EXCLUDED = {"__init__.py", "_language_samples.py", "_output.py", "run_all.py"}
+
+
+ def example_paths() -> list[Path]:
+diff --git a/tests/test_examples_runner.py b/tests/test_examples_runner.py
+index f467964..c77c49d 100644
+--- a/tests/test_examples_runner.py
++++ b/tests/test_examples_runner.py
+@@ -1,7 +1,66 @@
+ from __future__ import annotations
+
+-from examples.run_all import example_paths
++import subprocess
++import wave
++from pathlib import Path
++
++from examples import run_all
++
++LANGUAGES = {
++    "da",
++    "de",
++    "en",
++    "es",
++    "fi",
++    "fr",
++    "hi",
++    "it",
++    "ja",
++    "ko",
++    "nl",
++    "pt",
++    "ru",
++    "sv",
++    "sw",
++    "tr",
++}
+
+
+ def test_expected_examples_are_discoverable():
+-    assert {path.name for path in example_paths()} == {"basic.py", "all_voices.py"}
++    expected = {"basic.py", "all_voices.py"} | {f"language_{language}.py" for language in LANGUAGES}
++    paths = run_all.example_paths()
++
++    assert {path.name for path in paths} == expected
++    assert all(path.name != "_language_samples.py" for path in paths)
++
++
++def test_runner_validates_wavs_and_continues_after_failure(tmp_path, monkeypatch, capsys):
++    output_root = tmp_path / "output"
++    monkeypatch.setattr(run_all, "artefact_dir", lambda: output_root)
++    paths = [
++        run_all.PROJECT_ROOT / "examples/basic.py",
++        run_all.PROJECT_ROOT / "examples/all_voices.py",
++    ]
++    launched = []
++
++    def fake_run(command, *, cwd, env, check, text):
++        name = Path(command[-1]).name
++        launched.append(name)
++        if name == "basic.py":
++            return subprocess.CompletedProcess(command, 0)
++
++        wav_path = Path(env["KITTENSYNTH_EXAMPLE_OUTPUT_DIR"]) / "sample.wav"
++        with wave.open(str(wav_path), "wb") as stream:
++            stream.setnchannels(1)
++            stream.setsampwidth(2)
++            stream.setframerate(24000)
++            stream.writeframes(b"\\0\\0")
++        return subprocess.CompletedProcess(command, 0)
++
++    monkeypatch.setattr(run_all.subprocess, "run", fake_run)
++
++    assert run_all.run_examples(paths) == 1
++    assert launched == ["basic.py", "all_voices.py"]
++    output = capsys.readouterr().out
++    assert "FAILED: examples/basic.py" in output
++    assert "PASSED: examples/all_voices.py" in output
+diff --git a/tests/test_language_examples.py b/tests/test_language_examples.py
+new file mode 100644
+index 0000000..d7588b3
+--- /dev/null
++++ b/tests/test_language_examples.py
+@@ -0,0 +1,121 @@
++from __future__ import annotations
++
++from importlib import import_module
++from pathlib import Path
++
++import pytest
++
++from examples import _language_samples as language_samples
++
++EXPECTED_FAMILIES = {
++    "da": {"mini"},
++    "de": {"nano", "pico", "mini"},
++    "en": {"nano", "pico", "mini"},
++    "es": {"nano", "pico", "mini"},
++    "fi": {"mini"},
++    "fr": {"nano", "pico", "mini"},
++    "hi": {"nano", "pico", "mini"},
++    "it": {"nano", "pico", "mini"},
++    "ja": {"mini"},
++    "ko": {"mini"},
++    "nl": {"mini"},
++    "pt": {"nano", "pico", "mini"},
++    "ru": {"nano", "pico", "mini"},
++    "sv": {"mini"},
++    "sw": {"mini"},
++    "tr": {"mini"},
++}
++
++
++class FakeResult:
++    def __init__(self, voice: str) -> None:
++        self.voice = f"actual-{voice}"
++
++    def save_wav(self, path: Path) -> None:
++        path.write_bytes(b"mock wav")
++
++
++def test_catalog_variants_and_language_voices_are_explicit() -> None:
++    assert set(language_samples.LANGUAGE_SAMPLES) == set(EXPECTED_FAMILIES)
++
++    for language, sample in language_samples.LANGUAGE_SAMPLES.items():
++        assert sample.text
++        assert {family for family, _ in sample.families} == EXPECTED_FAMILIES[language]
++        for family, choice in sample.families:
++            assert choice.model_id == f"kitten-tts-2-{family}-{language}-int8"
++            assert choice.voice.startswith(f"{language}-")
++
++
++@pytest.mark.parametrize("language", sorted(EXPECTED_FAMILIES))
++def test_language_synthesis_uses_supported_models_and_one_text(
++    language: str,
++    tmp_path: Path,
++    monkeypatch: pytest.MonkeyPatch,
++    capsys: pytest.CaptureFixture[str],
++) -> None:
++    output_root = tmp_path / "custom-output"
++    monkeypatch.setenv("KITTENSYNTH_EXAMPLE_OUTPUT_DIR", str(output_root))
++    opened: list[str] = []
++    calls: list[tuple[str, str, str, object]] = []
++
++    class FakeModel:
++        def __init__(self, model_id: str) -> None:
++            self.model_id = model_id
++
++        def __enter__(self) -> FakeModel:
++            return self
++
++        def __exit__(self, *_: object) -> None:
++            return None
++
++        def synthesize_prepared(self, text: str, *, voice: str, config: object) -> FakeResult:
++            calls.append((self.model_id, text, voice, config))
++            return FakeResult(voice)
++
++    def from_pretrained(model_id: str) -> FakeModel:
++        opened.append(model_id)
++        return FakeModel(model_id)
++
++    monkeypatch.setattr(language_samples.KittenVoice, "from_pretrained", from_pretrained)
++
++    assert language_samples.run_language(language) == 0
++
++    sample = language_samples.LANGUAGE_SAMPLES[language]
++    expected_choices = [choice for _, choice in sample.families]
++    assert opened == [choice.model_id for choice in expected_choices]
++    assert [call[1] for call in calls] == [sample.text] * len(expected_choices)
++    assert [call[2] for call in calls] == [choice.voice for choice in expected_choices]
++    assert all(call[3].voice_level.mode == "calibrated" for call in calls)
++
++    expected_paths = [
++        output_root / f"language_{language}" / f"{family}-{language}.wav"
++        for family, _ in sample.families
++    ]
++    assert all(path.is_file() for path in expected_paths)
++    output = capsys.readouterr().out
++    for choice, path in zip(expected_choices, expected_paths, strict=True):
++        assert f"Model: {choice.model_id}" in output
++        assert f"Voice: actual-{choice.voice}" in output
++        assert f"WAV: {path}" in output
++
++
++@pytest.mark.parametrize("language", sorted(EXPECTED_FAMILIES))
++def test_language_entrypoint_is_directly_callable(
++    language: str, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    module = import_module(f"examples.language_{language}")
++    called: list[str] = []
++    monkeypatch.setattr(module, "run_language", lambda value: called.append(value) or 0)
++
++    assert module.main() == 0
++    assert called == [language]
++
++
++def test_model_errors_propagate(monkeypatch: pytest.MonkeyPatch) -> None:
++    def fail_to_open(_: str) -> object:
++        raise RuntimeError("model unavailable")
++
++    monkeypatch.setattr(language_samples.KittenVoice, "from_pretrained", fail_to_open)
++
++    with pytest.raises(RuntimeError, match="model unavailable"):
++        language_samples.run_language("en")

@@ -1,0 +1,174 @@
+schema_version: 1
+object_type: commit_audit_sheet
+versioning:
+  schema_version: 1
+  revision: 3
+release_version: 0.2.0
+git_base_ref: v0.1.9
+git_base_sha: 7957fea7e949515e40f18f1776a9f88e8abd6194
+git_head_ref: HEAD
+git_head_sha: 93eceee3773f3095aa6dbf347e4b3f96e8cc3b7b
+git_range: 7957fea7e949515e40f18f1776a9f88e8abd6194..93eceee3773f3095aa6dbf347e4b3f96e8cc3b7b
+commit_count: 4
+rows:
+  - sha: 11849962fd42980385809aee8231c52f2d079cd9
+    source_ref: git:11849962fd42980385809aee8231c52f2d079cd9
+    short_sha: "1184996"
+    changed_paths:
+      - .ledger/conceptledger/.ledger-project.toml
+      - .ledger/conceptledger/config.toml
+      - .ledger/ledger.toml
+      - .ledger/planledger/.ledger-project.toml
+      - .ledger/planledger/config.toml
+    stats:
+      files_changed: 5
+      insertions: 39
+      deletions: 0
+    inspected: true
+    inspected_paths:
+      - .ledger/ledger.toml
+    observed_behavior:
+      Configures external data and cache mounts for project planning
+      ledgers.
+    public_impact: internal
+    decision: internal
+    stale: false
+    evidence_subject: "chore: migrate ledger"
+    notes: Project tooling configuration only.
+  - sha: f753db820188061ada145a3f97cb7bba19222233
+    source_ref: git:f753db820188061ada145a3f97cb7bba19222233
+    short_sha: f753db8
+    changed_paths:
+      - MANIFEST.in
+      - NOTICE
+      - README.md
+      - docs/architecture.md
+      - docs/index.md
+      - docs/onnxvoice-contract.md
+      - examples/all_voices.py
+      - examples/basic.py
+      - kittensynth/__main__.py
+      - kittensynth/_onnxvoice.py
+      - kittensynth/_tts2/__init__.py
+      - kittensynth/_tts2/frontend/__init__.py
+      - kittensynth/_tts2/frontend/english.py
+      - kittensynth/_tts2/frontend/espeak.py
+      - kittensynth/_tts2/frontend/phonemize_v1.py
+      - kittensynth/_tts2/frontend/phonemize_v2.py
+      - kittensynth/_tts2/frontend/tts_norm.py
+      - kittensynth/_tts2/frontend_adapter.py
+      - kittensynth/api_contract.py
+      - kittensynth/config.py
+      - kittensynth/data/tts2_bart/config.json
+      - kittensynth/data/tts2_bart/decoder_initial.onnx
+      - kittensynth/data/tts2_bart/decoder_step.onnx
+      - kittensynth/data/tts2_bart/encoder.onnx
+      - kittensynth/data/tts2_frontends/common/g2p/cmu_misaki_us.json
+      - kittensynth/data/tts2_frontends/common/vocab_v1.json
+      - kittensynth/data/tts2_frontends/common/vocab_v2.json
+      - kittensynth/data/tts2_frontends/mini/frontend.json
+      - kittensynth/data/tts2_frontends/nano/frontend.json
+      - kittensynth/data/tts2_frontends/pico/frontend.json
+      - kittensynth/data/tts2_frontends/voice_inventory.json
+      - kittensynth/discovery.py
+      - kittensynth/types.py
+      - kittensynth/voice.py
+      - pyproject.toml
+      - tests/fixtures/kittensynth_tts2_catalog_inventory.json
+      - tests/fixtures/kittensynth_tts2_mini_v2_long_reference.jsonl
+      - tests/fixtures/kittensynth_tts2_mini_v2_reference.jsonl
+      - tests/fixtures/kittensynth_tts2_nano_v1_long_reference.jsonl
+      - tests/fixtures/kittensynth_tts2_nano_v1_reference.jsonl
+      - tests/fixtures/kittensynth_tts2_pico_v1_long_reference.jsonl
+      - tests/fixtures/kittensynth_tts2_pico_v1_reference.jsonl
+      - tests/test_cli.py
+      - tests/test_dependency_boundary.py
+      - tests/test_discovery.py
+      - tests/test_public_api.py
+      - tests/test_tts2_assets.py
+      - tests/test_tts2_frontend.py
+      - tests/test_tts2_model_integration.py
+      - tests/test_types.py
+      - tests/test_voice_leveling.py
+    stats:
+      files_changed: 51
+      insertions: 128189
+      deletions: 136
+    inspected: true
+    inspected_paths:
+      - README.md
+      - kittensynth/types.py
+      - pyproject.toml
+    observed_behavior:
+      Adds multilingual TTS 2 model families and local frontends, changes
+      the default model, and adds optional sentence splitting with chunk measurements.
+    public_impact: public
+    decision: accepted
+    stale: false
+    evidence_subject: "feat: add tts 2 models"
+    target_entry_key: tts2
+    target_entry_id: entry-0001
+  - sha: 55c33dc217c872555008f7d740221ae4db1b11ae
+    source_ref: git:55c33dc217c872555008f7d740221ae4db1b11ae
+    short_sha: 55c33dc
+    changed_paths:
+      - examples/README.md
+      - examples/_language_samples.py
+      - examples/language_da.py
+      - examples/language_de.py
+      - examples/language_en.py
+      - examples/language_es.py
+      - examples/language_fi.py
+      - examples/language_fr.py
+      - examples/language_hi.py
+      - examples/language_it.py
+      - examples/language_ja.py
+      - examples/language_ko.py
+      - examples/language_nl.py
+      - examples/language_pt.py
+      - examples/language_ru.py
+      - examples/language_sv.py
+      - examples/language_sw.py
+      - examples/language_tr.py
+      - examples/run_all.py
+      - tests/test_examples_runner.py
+      - tests/test_language_examples.py
+    stats:
+      files_changed: 21
+      insertions: 581
+      deletions: 5
+    inspected: true
+    inspected_paths:
+      - examples/README.md
+    observed_behavior: Adds runnable samples for 16 languages and supported model families.
+    public_impact: public
+    decision: accepted
+    stale: false
+    evidence_subject: "feat: add examples"
+    target_entry_key: examples
+    target_entry_id: entry-0004
+  - sha: 93eceee3773f3095aa6dbf347e4b3f96e8cc3b7b
+    source_ref: git:93eceee3773f3095aa6dbf347e4b3f96e8cc3b7b
+    short_sha: 93eceee
+    changed_paths:
+      - examples/_language_samples.py
+      - kittensynth/voice.py
+      - tests/test_tts2_model_integration.py
+      - tests/test_voice.py
+    stats:
+      files_changed: 4
+      insertions: 47
+      deletions: 10
+    inspected: true
+    inspected_paths:
+      - kittensynth/voice.py
+      - examples/_language_samples.py
+    observed_behavior:
+      Passes the selected TTS 2 voice to inference and corrects the
+      German Mini example voice.
+    public_impact: public
+    decision: accepted
+    stale: false
+    evidence_subject: "feat: fix example and model integration"
+    target_entry_key: inference
+    target_entry_id: entry-0005

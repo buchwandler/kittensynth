@@ -1,0 +1,141 @@
+schema: releaseledger.entry-batch.v1
+operation: create
+schema_version: 1
+object_type: release_entry_batch
+release_version: 0.2.0
+git_base_ref: 7957fea7e949515e40f18f1776a9f88e8abd6194
+git_base_sha: 7957fea7e949515e40f18f1776a9f88e8abd6194
+git_head_ref: 93eceee3773f3095aa6dbf347e4b3f96e8cc3b7b
+git_head_sha: 93eceee3773f3095aa6dbf347e4b3f96e8cc3b7b
+git_object_format: sha1
+include_merges: nontrivial
+entries:
+  - kind: internal
+    summary: ""
+    status: draft
+    source_refs:
+      - git:11849962fd42980385809aee8231c52f2d079cd9
+    paths:
+      - .ledger/conceptledger/.ledger-project.toml
+      - .ledger/conceptledger/config.toml
+      - .ledger/ledger.toml
+      - .ledger/planledger/.ledger-project.toml
+      - .ledger/planledger/config.toml
+    sources:
+      - git:11849962fd42980385809aee8231c52f2d079cd9
+    prs: []
+    issues: []
+    contributors:
+      - "@holgern"
+  - kind: added
+    summary: ""
+    status: draft
+    source_refs:
+      - git:f753db820188061ada145a3f97cb7bba19222233
+    paths:
+      - MANIFEST.in
+      - NOTICE
+      - README.md
+      - docs/architecture.md
+      - docs/index.md
+      - docs/onnxvoice-contract.md
+      - examples/all_voices.py
+      - examples/basic.py
+      - kittensynth/__main__.py
+      - kittensynth/_onnxvoice.py
+      - kittensynth/_tts2/__init__.py
+      - kittensynth/_tts2/frontend/__init__.py
+      - kittensynth/_tts2/frontend/english.py
+      - kittensynth/_tts2/frontend/espeak.py
+      - kittensynth/_tts2/frontend/phonemize_v1.py
+      - kittensynth/_tts2/frontend/phonemize_v2.py
+      - kittensynth/_tts2/frontend/tts_norm.py
+      - kittensynth/_tts2/frontend_adapter.py
+      - kittensynth/api_contract.py
+      - kittensynth/config.py
+      - kittensynth/data/tts2_bart/config.json
+      - kittensynth/data/tts2_bart/decoder_initial.onnx
+      - kittensynth/data/tts2_bart/decoder_step.onnx
+      - kittensynth/data/tts2_bart/encoder.onnx
+      - kittensynth/data/tts2_frontends/common/g2p/cmu_misaki_us.json
+      - kittensynth/data/tts2_frontends/common/vocab_v1.json
+      - kittensynth/data/tts2_frontends/common/vocab_v2.json
+      - kittensynth/data/tts2_frontends/mini/frontend.json
+      - kittensynth/data/tts2_frontends/nano/frontend.json
+      - kittensynth/data/tts2_frontends/pico/frontend.json
+      - kittensynth/data/tts2_frontends/voice_inventory.json
+      - kittensynth/discovery.py
+      - kittensynth/types.py
+      - kittensynth/voice.py
+      - pyproject.toml
+      - tests/fixtures/kittensynth_tts2_catalog_inventory.json
+      - tests/fixtures/kittensynth_tts2_mini_v2_long_reference.jsonl
+      - tests/fixtures/kittensynth_tts2_mini_v2_reference.jsonl
+      - tests/fixtures/kittensynth_tts2_nano_v1_long_reference.jsonl
+      - tests/fixtures/kittensynth_tts2_nano_v1_reference.jsonl
+      - tests/fixtures/kittensynth_tts2_pico_v1_long_reference.jsonl
+      - tests/fixtures/kittensynth_tts2_pico_v1_reference.jsonl
+      - tests/test_cli.py
+      - tests/test_dependency_boundary.py
+      - tests/test_discovery.py
+      - tests/test_public_api.py
+      - tests/test_tts2_assets.py
+      - tests/test_tts2_frontend.py
+      - tests/test_tts2_model_integration.py
+      - tests/test_types.py
+      - tests/test_voice_leveling.py
+    sources:
+      - git:f753db820188061ada145a3f97cb7bba19222233
+    prs: []
+    issues: []
+    contributors:
+      - "@holgern"
+  - kind: added
+    summary: ""
+    status: draft
+    source_refs:
+      - git:55c33dc217c872555008f7d740221ae4db1b11ae
+    paths:
+      - examples/README.md
+      - examples/_language_samples.py
+      - examples/language_da.py
+      - examples/language_de.py
+      - examples/language_en.py
+      - examples/language_es.py
+      - examples/language_fi.py
+      - examples/language_fr.py
+      - examples/language_hi.py
+      - examples/language_it.py
+      - examples/language_ja.py
+      - examples/language_ko.py
+      - examples/language_nl.py
+      - examples/language_pt.py
+      - examples/language_ru.py
+      - examples/language_sv.py
+      - examples/language_sw.py
+      - examples/language_tr.py
+      - examples/run_all.py
+      - tests/test_examples_runner.py
+      - tests/test_language_examples.py
+    sources:
+      - git:55c33dc217c872555008f7d740221ae4db1b11ae
+    prs: []
+    issues: []
+    contributors:
+      - "@holgern"
+  - kind: added
+    summary: ""
+    status: draft
+    source_refs:
+      - git:93eceee3773f3095aa6dbf347e4b3f96e8cc3b7b
+    paths:
+      - examples/_language_samples.py
+      - kittensynth/voice.py
+      - tests/test_tts2_model_integration.py
+      - tests/test_voice.py
+    sources:
+      - git:93eceee3773f3095aa6dbf347e4b3f96e8cc3b7b
+    prs: []
+    issues: []
+    contributors:
+      - "@holgern"

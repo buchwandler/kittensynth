@@ -230,8 +230,7 @@ def test_tts2_sentence_splitting_preserves_override_offsets_and_returns_one_resu
         )
         assert len(model.runtime.calls) == 2
         assert all(
-            kwargs == {"voice": "en-danny", "speed": 1.0}
-            for _, kwargs in model.runtime.calls
+            kwargs == {"voice": "en-danny", "speed": 1.0} for _, kwargs in model.runtime.calls
         )
     finally:
         model.close()

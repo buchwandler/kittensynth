@@ -1,0 +1,128 @@
+ examples/_language_samples.py        |  2 +-
+ kittensynth/voice.py                 | 20 ++++++++++++++------
+ tests/test_tts2_model_integration.py | 33 ++++++++++++++++++++++++++++++---
+ tests/test_voice.py                  |  2 ++
+ 4 files changed, 47 insertions(+), 10 deletions(-)
+
+diff --git a/examples/_language_samples.py b/examples/_language_samples.py
+index 0bd04d6..36f6eac 100644
+--- a/examples/_language_samples.py
++++ b/examples/_language_samples.py
+@@ -35,7 +35,7 @@ LANGUAGE_SAMPLES = {
+         (
+             ("nano", ModelChoice("kitten-tts-2-nano-de-int8", "de-anna")),
+             ("pico", ModelChoice("kitten-tts-2-pico-de-int8", "de-anna")),
+-            ("mini", ModelChoice("kitten-tts-2-mini-de-int8", "de-diana")),
++            ("mini", ModelChoice("kitten-tts-2-mini-de-int8", "de-greta")),
+         ),
+     ),
+     "en": LanguageSample(
+diff --git a/kittensynth/voice.py b/kittensynth/voice.py
+index da702f9..2303966 100644
+--- a/kittensynth/voice.py
++++ b/kittensynth/voice.py
+@@ -615,13 +615,21 @@ class KittenVoice:
+         pronunciation_trace: list[Any] = []
+         sample_rate = self.sample_rate
+         for start, end, prepared in chunks:
+-            style = self.voice_bank.style_for(selected_voice, text_length=end - start)
++            if self._tts2_spec is None:
++                style = self.voice_bank.style_for(selected_voice, text_length=end - start)
+             try:
+-                result = self.runtime.infer(
+-                    prepared.token_ids,
+-                    style=style,
+-                    speed=effective_speed,
+-                )
++                if self._tts2_spec is not None:
++                    result = self.runtime.infer(
++                        prepared.token_ids,
++                        voice=selected_voice,
++                        speed=effective_speed,
++                    )
++                else:
++                    result = self.runtime.infer(
++                        prepared.token_ids,
++                        style=style,
++                        speed=effective_speed,
++                    )
+             except KittenSynthError:
+                 raise
+             except Exception as exc:
+diff --git a/tests/test_tts2_model_integration.py b/tests/test_tts2_model_integration.py
+index 3e8aeef..ed8f3c1 100644
+--- a/tests/test_tts2_model_integration.py
++++ b/tests/test_tts2_model_integration.py
+@@ -19,8 +19,8 @@ class FakeRuntime:
+     def __init__(self) -> None:
+         self.calls: list[tuple[tuple[int, ...], dict[str, Any]]] = []
+
+-    def infer(self, token_ids, **kwargs):
+-        self.calls.append((tuple(token_ids), kwargs))
++    def infer(self, token_ids, *, voice: str, speed: float):
++        self.calls.append((tuple(token_ids), {"voice": voice, "speed": speed}))
+         return SimpleNamespace(
+             audio=np.array([0.0, 0.25, -0.25], dtype=np.float32), sample_rate=24000
+         )
+@@ -100,6 +100,29 @@ def test_nano_model_uses_first_catalog_english_alias_as_default_voice(
+         model.close()
+
+
++def test_tts2_passes_selected_voice_and_effective_speed(tmp_path: Path) -> None:
++    model = _voice_model(
++        tmp_path,
++        model_id="kitten-tts-2-nano-en-int8",
++        metadata={
++            "family": "nano",
++            "language": "en",
++            "voice_aliases": {"en-danny": "danny", "en-edith": "edith"},
++            "speed_priors": {"edith": 0.8},
++        },
++        styles={
++            "danny": np.zeros((1, 4), dtype=np.float32),
++            "edith": np.zeros((1, 4), dtype=np.float32),
++        },
++    )
++    try:
++        result = model.synthesize_prepared("Hello!", voice="en-edith", speed=1.25)
++        assert result.voice == "en-edith"
++        assert model.runtime.calls[0][1] == {"voice": "en-edith", "speed": 1.0}
++    finally:
++        model.close()
++
++
+ def test_from_local_supports_tts2_profile_language_and_voice_styles(
+     tmp_path: Path, monkeypatch
+ ) -> None:
+@@ -157,7 +180,7 @@ def test_from_local_supports_tts2_profile_language_and_voice_styles(
+             trace["source"] == "explicit" and trace["start"] == 8 and trace["end"] == 11
+             for trace in result.metadata["pronunciation_trace"]
+         )
+-        assert inference_kwargs["style"].shape == (1, 4)
++        assert inference_kwargs == {"voice": "fr-antoine", "speed": 1.0}
+     finally:
+         model.close()
+
+@@ -206,6 +229,10 @@ def test_tts2_sentence_splitting_preserves_override_offsets_and_returns_one_resu
+             for trace in result.metadata["pronunciation_trace"]
+         )
+         assert len(model.runtime.calls) == 2
++        assert all(
++            kwargs == {"voice": "en-danny", "speed": 1.0}
++            for _, kwargs in model.runtime.calls
++        )
+     finally:
+         model.close()
+
+diff --git a/tests/test_voice.py b/tests/test_voice.py
+index eb14b57..5ab33f9 100644
+--- a/tests/test_voice.py
++++ b/tests/test_voice.py
+@@ -150,6 +150,8 @@ def test_synthesis_consumes_kitteng2p_ids_only(tmp_path):
+     assert ids == (0, 1, 2, 10, 0)
+     assert kwargs["style"].shape == (1, 4)
+     assert kwargs["speed"] == 1.0
++    assert "voice" not in kwargs
++    np.testing.assert_array_equal(kwargs["style"], np.arange(20, 24, dtype=np.float32)[None, :])
+     assert result.metadata is not None
+     assert result.metadata["phonemes"] == "həˈloʊ"
