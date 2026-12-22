@@ -18,7 +18,7 @@ except ModuleNotFoundError:
     from _output import PROJECT_ROOT, artefact_dir
 
 _OUTPUT_ENV = "KITTENSYNTH_EXAMPLE_OUTPUT_DIR"
-_EXCLUDED = {"__init__.py", "_output.py", "run_all.py"}
+_EXCLUDED = {"__init__.py", "_language_samples.py", "_output.py", "run_all.py"}
 
 
 def example_paths() -> list[Path]:
