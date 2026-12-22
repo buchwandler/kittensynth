@@ -15,6 +15,21 @@ from kittensynth.capacity import ModelCapacity
 from kittensynth.errors import InvalidSynthesisConfigError, SynthesisInputTooLongError
 
 
+@pytest.fixture(autouse=True)
+def fake_espeak_backend(monkeypatch):
+    class FakeBackend:
+        def __init__(self, **kwargs):
+            pass
+
+        def phonemize(self, text, *, language):
+            return "a" * len(text)
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr("kitteng2p.backends.espeak.EspeakBackend", FakeBackend)
+
+
 class FakeRuntime:
     def __init__(self) -> None:
         self.calls: list[tuple[tuple[int, ...], dict[str, Any]]] = []

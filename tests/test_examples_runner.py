@@ -62,5 +62,5 @@ def test_runner_validates_wavs_and_continues_after_failure(tmp_path, monkeypatch
     assert run_all.run_examples(paths) == 1
     assert launched == ["basic.py", "all_voices.py"]
     output = capsys.readouterr().out
-    assert "FAILED: examples/basic.py" in output
-    assert "PASSED: examples/all_voices.py" in output
+    assert f"FAILED: {Path('examples/basic.py')}" in output
+    assert f"PASSED: {Path('examples/all_voices.py')}" in output
