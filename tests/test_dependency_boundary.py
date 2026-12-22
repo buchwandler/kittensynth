@@ -16,7 +16,7 @@ def test_tts2_frontend_dependencies_use_kitteng2p_without_legacy_g2p_packages():
     ]
     lowered = " ".join((*deps, *optional_deps)).lower()
 
-    assert "kitteng2p>=0.1.5,<0.2" in lowered
+    assert "kitteng2p>=0.2.0,<0.3" in lowered
     assert "onnxvoice" in lowered
     assert "num2words" in lowered
     assert "misaki" not in lowered
@@ -38,5 +38,5 @@ def test_kitteng2p_dependency_floors_match_the_tts2_profile_release():
     base = next(dep for dep in data["project"]["dependencies"] if dep.startswith("kitteng2p"))
     bundled = data["project"]["optional-dependencies"]["bundled-g2p"][0]
 
-    assert base == "kitteng2p>=0.1.5,<0.2"
-    assert bundled == "kitteng2p[bundled]>=0.1.5,<0.2"
+    assert base == "kitteng2p>=0.2.0,<0.3"
+    assert bundled == "kitteng2p[bundled]>=0.2.0,<0.3"

@@ -218,6 +218,7 @@ class KittenVoice:
         self._tts2_spec = _tts2_frontend_spec(self.metadata, self.model_id)
         self._tts2_family = self._tts2_spec[0] if self._tts2_spec is not None else None
         self._owns_g2p = g2p is None
+        self.g2p: KittenG2P | KittenTTS2G2P
         if g2p is not None:
             self.g2p = g2p
         elif g2p_config is not None:
