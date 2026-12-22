@@ -35,7 +35,7 @@ LANGUAGE_SAMPLES = {
         (
             ("nano", ModelChoice("kitten-tts-2-nano-de-int8", "de-anna")),
             ("pico", ModelChoice("kitten-tts-2-pico-de-int8", "de-anna")),
-            ("mini", ModelChoice("kitten-tts-2-mini-de-int8", "de-diana")),
+            ("mini", ModelChoice("kitten-tts-2-mini-de-int8", "de-greta")),
         ),
     ),
     "en": LanguageSample(

@@ -150,6 +150,8 @@ def test_synthesis_consumes_kitteng2p_ids_only(tmp_path):
     assert ids == (0, 1, 2, 10, 0)
     assert kwargs["style"].shape == (1, 4)
     assert kwargs["speed"] == 1.0
+    assert "voice" not in kwargs
+    np.testing.assert_array_equal(kwargs["style"], np.arange(20, 24, dtype=np.float32)[None, :])
     assert result.metadata is not None
     assert result.metadata["phonemes"] == "həˈloʊ"
 

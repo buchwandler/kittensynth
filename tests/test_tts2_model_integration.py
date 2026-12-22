@@ -19,8 +19,8 @@ class FakeRuntime:
     def __init__(self) -> None:
         self.calls: list[tuple[tuple[int, ...], dict[str, Any]]] = []
 
-    def infer(self, token_ids, **kwargs):
-        self.calls.append((tuple(token_ids), kwargs))
+    def infer(self, token_ids, *, voice: str, speed: float):
+        self.calls.append((tuple(token_ids), {"voice": voice, "speed": speed}))
         return SimpleNamespace(
             audio=np.array([0.0, 0.25, -0.25], dtype=np.float32), sample_rate=24000
         )
@@ -100,6 +100,29 @@ def test_nano_model_uses_first_catalog_english_alias_as_default_voice(
         model.close()
 
 
+def test_tts2_passes_selected_voice_and_effective_speed(tmp_path: Path) -> None:
+    model = _voice_model(
+        tmp_path,
+        model_id="kitten-tts-2-nano-en-int8",
+        metadata={
+            "family": "nano",
+            "language": "en",
+            "voice_aliases": {"en-danny": "danny", "en-edith": "edith"},
+            "speed_priors": {"edith": 0.8},
+        },
+        styles={
+            "danny": np.zeros((1, 4), dtype=np.float32),
+            "edith": np.zeros((1, 4), dtype=np.float32),
+        },
+    )
+    try:
+        result = model.synthesize_prepared("Hello!", voice="en-edith", speed=1.25)
+        assert result.voice == "en-edith"
+        assert model.runtime.calls[0][1] == {"voice": "en-edith", "speed": 1.0}
+    finally:
+        model.close()
+
+
 def test_from_local_supports_tts2_profile_language_and_voice_styles(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -157,7 +180,7 @@ def test_from_local_supports_tts2_profile_language_and_voice_styles(
             trace["source"] == "explicit" and trace["start"] == 8 and trace["end"] == 11
             for trace in result.metadata["pronunciation_trace"]
         )
-        assert inference_kwargs["style"].shape == (1, 4)
+        assert inference_kwargs == {"voice": "fr-antoine", "speed": 1.0}
     finally:
         model.close()
 
@@ -206,6 +229,10 @@ def test_tts2_sentence_splitting_preserves_override_offsets_and_returns_one_resu
             for trace in result.metadata["pronunciation_trace"]
         )
         assert len(model.runtime.calls) == 2
+        assert all(
+            kwargs == {"voice": "en-danny", "speed": 1.0}
+            for _, kwargs in model.runtime.calls
+        )
     finally:
         model.close()
 

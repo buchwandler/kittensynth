@@ -615,13 +615,21 @@ class KittenVoice:
         pronunciation_trace: list[Any] = []
         sample_rate = self.sample_rate
         for start, end, prepared in chunks:
-            style = self.voice_bank.style_for(selected_voice, text_length=end - start)
+            if self._tts2_spec is None:
+                style = self.voice_bank.style_for(selected_voice, text_length=end - start)
             try:
-                result = self.runtime.infer(
-                    prepared.token_ids,
-                    style=style,
-                    speed=effective_speed,
-                )
+                if self._tts2_spec is not None:
+                    result = self.runtime.infer(
+                        prepared.token_ids,
+                        voice=selected_voice,
+                        speed=effective_speed,
+                    )
+                else:
+                    result = self.runtime.infer(
+                        prepared.token_ids,
+                        style=style,
+                        speed=effective_speed,
+                    )
             except KittenSynthError:
                 raise
             except Exception as exc:
