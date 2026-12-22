@@ -1,138 +1,114 @@
 from __future__ import annotations
 
-import json
-import subprocess
-import sys
-from pathlib import Path
+from typing import Any
 
-from kitteng2p import KittenG2PConfig, LinguisticToken, PronunciationOverride
+from kitteng2p import LinguisticToken, PronunciationOverride
 
 from kittensynth._tts2 import KittenTTS2G2P
-
-FIXTURES = Path(__file__).parent / "fixtures"
-FAMILIES = {
-    "nano": "kittensynth_tts2_nano_v1",
-    "pico": "kittensynth_tts2_pico_v1",
-    "mini": "kittensynth_tts2_mini_v2",
-}
+from kittensynth.tts2_normalization import normalize as normalize_english
 
 
-def _reference_cases(path: Path) -> list[dict[str, object]]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+class RecordingBackend:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, str]] = []
+
+    def phonemize(self, text: str, *, language: str) -> str:
+        self.calls.append((text, language))
+        return "a"
+
+    def close(self) -> None:
+        pass
 
 
-def _frontend(family: str, language: str) -> KittenTTS2G2P:
-    config_path = (
-        Path(__file__).parents[1]
-        / "kittensynth"
-        / "data"
-        / "tts2_frontends"
-        / family
-        / "frontend.json"
+def test_tts2_adapter_uses_packaged_profile_and_framing(monkeypatch: Any) -> None:
+    calls: list[str] = []
+    monkeypatch.setattr(
+        "kittensynth._tts2.frontend_adapter.normalize_english",
+        lambda text: calls.append(text) or f"spoken {text}",
     )
-    return KittenTTS2G2P(config_path=config_path, language=language)
+    backend = RecordingBackend()
+    frontend = KittenTTS2G2P("nano", "en", backend=backend)
+    try:
+        result = frontend.phonemize_prepared("3:45pm")
+        assert calls == ["3:45pm"]
+        assert backend.calls == [("spoken 3:45pm", "en-us")]
+        assert result.text == "3:45pm"
+        assert result.phonemes == "a"
+        assert result.token_ids == (
+            frontend.profile.frame_prefix_id,
+            frontend.vocab["a"],
+            *frontend.profile.frame_suffix_ids,
+        )
+    finally:
+        frontend.close()
 
 
-def test_tts2_short_frontend_matches_pinned_references() -> None:
-    for family, stem in FAMILIES.items():
-        cases = _reference_cases(FIXTURES / f"{stem}_reference.jsonl")
-        for case in cases:
-            language = str(case["language"])
-            frontend = _frontend(family, language)
-            try:
-                result = frontend.phonemize_prepared(str(case["input_text"]))
-                expected = case["output"]
-                assert result.phonemes == expected["phonemes"]
-                assert list(result.dropped_symbols) == expected["dropped"]
-                expected_ids = (0, *(frontend.vocab[char] for char in result.phonemes), 10, 0)
-                assert result.token_ids == expected_ids
-                if "token_chunks" in expected:
-                    assert list(result.token_ids) == expected["token_chunks"][0]
-            finally:
-                frontend.close()
-
-
-def test_tts2_long_frontend_matches_pinned_chunk_references() -> None:
-    for family, stem in FAMILIES.items():
-        cases = _reference_cases(FIXTURES / f"{stem}_long_reference.jsonl")
-        for case in cases:
-            language = str(case["language"])
-            frontend = _frontend(family, language)
-            try:
-                chunks, result = frontend.frontend(str(case["input_text"]), language)
-                expected = case["output"]
-                assert chunks == expected["phoneme_chunks"]
-                assert result.phonemes == expected["phonemes"]
-                assert result.dropped == expected["dropped"]
-                assert result.fallback == [tuple(item) for item in expected["fallback"]]
-                assert result.skipped == expected["skipped"]
-            finally:
-                frontend.close()
-
-
-def test_tts2_controls_use_request_relative_spans_and_reject_unknown_symbols() -> None:
-    frontend = KittenTTS2G2P(
-        config_path=Path(__file__).parents[1]
-        / "kittensynth"
-        / "data"
-        / "tts2_frontends"
-        / "nano"
-        / "frontend.json",
-        language="en",
-        resolver_config=KittenG2PConfig(language="en"),
+def test_tts2_controls_keep_raw_offsets_while_english_plain_text_is_normalized(
+    monkeypatch: Any,
+) -> None:
+    normalized: list[str] = []
+    monkeypatch.setattr(
+        "kittensynth._tts2.frontend_adapter.normalize_english",
+        lambda text: normalized.append(text) or text,
     )
+    frontend = KittenTTS2G2P("nano", "en", backend=RecordingBackend())
     text = "Say Ada now."
     try:
         result = frontend.phonemize_prepared(
             text,
-            tokens=[LinguisticToken(start=4, end=7, text="Ada", pos="PROPN")],
-            pronunciation_overrides=[PronunciationOverride(start=4, end=7, phonemes="ˈeɪdə")],
+            tokens=(LinguisticToken(start=4, end=7, text="Ada", pos="PROPN"),),
+            pronunciation_overrides=(
+                PronunciationOverride(start=4, end=7, phonemes="ˈeɪdə"),
+            ),
         )
+        assert normalized == ["Say ", " now."]
         assert "ˈeɪdə" in result.phonemes
         assert any(
             trace.source == "explicit" and trace.start == 4 and trace.end == 7
             for trace in result.pronunciation_trace
         )
+    finally:
+        frontend.close()
+
+
+def test_tts2_non_english_profiles_bypass_english_normalization(monkeypatch: Any) -> None:
+    calls: list[str] = []
+    monkeypatch.setattr(
+        "kittensynth._tts2.frontend_adapter.normalize_english",
+        lambda text: calls.append(text) or text.upper(),
+    )
+    frontend = KittenTTS2G2P("mini", "fr", backend=RecordingBackend())
+    try:
+        result = frontend.phonemize_prepared("bonjour")
+        assert calls == []
+        assert result.language == "fr"
+        assert frontend.phonemizer_version == "v2"
+    finally:
+        frontend.close()
+
+
+def test_tts2_adapter_rejects_unrepresentable_pronunciation_overrides() -> None:
+    frontend = KittenTTS2G2P("nano", "en", backend=RecordingBackend())
+    try:
+
+
         try:
             frontend.phonemize_prepared(
-                text,
-                pronunciation_overrides=[PronunciationOverride(start=4, end=7, phonemes="ˈʉ")],
+                "Ada",
+                pronunciation_overrides=(
+                    PronunciationOverride(start=0, end=3, phonemes="ˈʉ"),
+                ),
             )
         except ValueError as exc:
-            assert "unsupported IPA symbols" in str(exc)
+            assert "unsupported Kitten phoneme symbol" in str(exc)
         else:
             raise AssertionError("an unrepresentable override was silently accepted")
     finally:
         frontend.close()
 
 
-def test_tts2_bart_fallback_runs_without_torch() -> None:
-    script = """
-import builtins
-from pathlib import Path
 
-original_import = builtins.__import__
-def guarded_import(name, *args, **kwargs):
-    if name == "torch" or name.startswith("torch."):
-        raise ModuleNotFoundError(f"torch import blocked: {name}")
-    return original_import(name, *args, **kwargs)
-builtins.__import__ = guarded_import
-
-from kittensynth._tts2 import KittenTTS2G2P
-frontend = KittenTTS2G2P(
-    config_path=Path("kittensynth/data/tts2_frontends/nano/frontend.json"),
-    language="en",
-)
-result = frontend.frontend.g2p("en")("qzxwvu")
-assert result.fallback == [("qzxwvu", "kjˈukvˌu", "BART")]
-frontend.close()
-"""
-    root = Path(__file__).parents[1]
-    completed = subprocess.run(
-        [sys.executable, "-c", script],
-        cwd=root,
-        capture_output=True,
-        check=False,
-        text=True,
+def test_english_normalization_expands_times_and_iso_dates() -> None:
+    assert normalize_english("The meeting is at 3:45pm on 2026-10-13.") == (
+        "The meeting is at three forty-five PM on October thirteenth, twenty twenty-six."
     )
-    assert completed.returncode == 0, completed.stderr

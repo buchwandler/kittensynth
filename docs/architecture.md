@@ -4,10 +4,9 @@
 
 | Concern                                             | Owner                                 |
 | --------------------------------------------------- | ------------------------------------- |
-| semantic written-to-spoken preparation              | caller                                |
+| semantic written-to-spoken preparation              | caller and KittenSynth English TTS 2 preparation |
 | Kitten 0.8 G2P and token framing                    | `kitteng2p`                           |
-| Kitten TTS 2 v1/v2 frontend and framing             | KittenSynth-local `_tts2` modules     |
-| TTS 2 BART fallback                                 | packaged ONNX graphs via ONNX Runtime |
+| Kitten TTS 2 profiles, vocabularies, G2P, and framing | `kitteng2p`                         |
 | voice alias/style-row selection                     | `kittensynth`                         |
 | speed-prior application                             | `kittensynth`                         |
 | opt-in TTS 2 text splitting and span rebasing       | `kittensynth`                         |
@@ -54,7 +53,7 @@ runtime inference
 
 ## Why G2P is separate
 
-The Kitten 0.8 character table, eSpeak conversion, and token contract remain in `kitteng2p`. Kitten TTS 2 uses KittenSynth-local v1/v2 frontends because its upstream API does not expose request annotations or pronunciation overrides; the local adapter preserves those controls and the TTS 2 vocabulary/framing.
+The Kitten 0.8 and Kitten TTS 2 profiles, eSpeak conversion, vocabulary encoding, and token framing live in `kitteng2p`. KittenSynth owns English TTS 2 text normalization and forwards annotation and pronunciation controls using offsets resolved against the original request.
 
 ## Required OnnxVoice adapter
 

@@ -1,6 +1,6 @@
 # kittensynth
 
-KittenTTS synthesis layer with a KittenSynth-local TTS 2 frontend and OnnxVoice acoustic inference.
+KittenTTS synthesis layer with kitteng2p-managed text frontends and OnnxVoice acoustic inference.
 
 ## Installation
 
@@ -21,7 +21,7 @@ python -m pip install "kittensynth[cpu,bundled-g2p]"
 
 Managed `from_pretrained()` downloads require network access on a cold cache, an ONNX Runtime provider, and a working G2P runtime. `kittensynth[cpu]` is the minimal managed CPU setup for the default TTS 2 model. Add `bundled-g2p` when using legacy Kitten 0.8 G2P resources.
 
-Kitten TTS 2 Nano, Pico, and Mini use packaged local frontends and frontend assets. The English BART fallback runs through ONNX Runtime, so TTS 2 English needs an ONNX Runtime provider from the `cpu` or `gpu` extra. PyTorch and Transformers are not production dependencies.
+Kitten TTS 2 Nano, Pico, and Mini use the packaged kitteng2p frontend profiles, vocabularies, and language mappings. KittenSynth keeps its English TTS 2 text normalization as a separate preparation step. Pronunciation uses Lexphon and eSpeak, without Misaki or a BART fallback.
 
 ## Documentation
 
@@ -48,7 +48,7 @@ prepared speakable text
         v
 frontend selected by model family
   - kitteng2p for Kitten 0.8
-  - KittenSynth-local v1/v2 for Kitten TTS 2
+  - kitteng2p TTS 2 profile G2P for Kitten TTS 2
         |
         v
 kittensynth
@@ -66,7 +66,7 @@ onnxvoice
 float32 waveform
 ```
 
-The Kitten 0.8 frontend remains in `kitteng2p`. Kitten TTS 2 uses the in-project frontend implementation, including its v1/v2 tokenizers and a torch-free ONNX BART fallback for English.
+Kitten 0.8 and Kitten TTS 2 use `kitteng2p` for model-specific phonemization, vocabularies, and framing. KittenSynth keeps English TTS 2 written-form normalization as a separate preparation step and resolves request annotations against the original text so offsets remain stable.
 
 ## Required OnnxVoice contract
 
@@ -267,13 +267,13 @@ Catalog lookup uses the exact managed model ID and internal voice/style ID, not 
 
 ## Prepared-text boundary
 
-Like PiperG2P/PiperSynth, this MVP expects prepared speakable text. Written-form semantic expansion
-(numbers, currencies, dates, URLs, abbreviations) stays outside the engine.
+KittenSynth's synthesis API accepts prepared text. English TTS 2 retains its existing written-form normalization
+(numbers, currencies, dates, URLs, abbreviations) as a KittenSynth preparation step before G2P.
 
 That keeps these packages independent:
 
 ```text
-semantic preparation -> kitteng2p -> kittensynth -> onnxvoice
+English TTS 2 preparation -> kitteng2p -> kittensynth -> onnxvoice
 ```
 
 ## Voice selection

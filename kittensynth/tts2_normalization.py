@@ -1,25 +1,9 @@
 #!/usr/bin/env python
 # Based on KittenML's tts_norm.py training frontend (Apache-2.0).
-"""TTS text normalisation: expand text to its SPOKEN form before G2P.
+"""English normalization retained for Kitten TTS 2 synthesis preparation.
 
-misaki already handles a lot -- currency, percent, large integers, `Dr.`, `etc.` -- so
-this layer fixes only what it demonstrably gets wrong. Measured failures that motivated
-each rule (misaki output on the left of the arrow):
-
-    3:45pm       -> "θɹˈi:fˈɔɹTi..."   the COLON leaks into the phoneme string as a
-                                       punctuation token, producing a spurious pause
-    2026-10-13   -> "twenty twenty sixtenth thirteen"        mangled
-    St. Paul St. -> "sent. pˈɔl sənt."  wrong word, period kept
-    $24.5B       -> "...point five bi"  magnitude suffix not expanded
-    555-0123     -> "...fˈIvwˌʌn..."    digits run together
-    3/4          -> "three four"        not read as a fraction
-    ext. 42      -> "ˈɛkst. ..."        not expanded
-
-Sentence punctuation (. , ! ? ; and the dash) is PRESERVED -- the models use it for
-prosody and the silence token. Only punctuation that would be mis-spoken is rewritten.
-
-Order matters: dates and times must run before the generic number rule, or `2026-10-13`
-becomes three separate cardinals.
+Expand written forms that do not reliably map to spoken text while preserving sentence
+punctuation for prosody.
 """
 
 from __future__ import annotations

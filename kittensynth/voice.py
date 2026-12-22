@@ -224,10 +224,11 @@ class KittenVoice:
             self.g2p = KittenG2P(g2p_config)
         elif self._tts2_spec is not None:
             family, language = self._tts2_spec
-            config_path = (
-                Path(__file__).parent / "data" / "tts2_frontends" / family / "frontend.json"
+            self.g2p = KittenTTS2G2P(
+                family,
+                language,
+                resolver_config=g2p_config,
             )
-            self.g2p = KittenTTS2G2P(config_path=config_path, language=language)
         else:
             self.g2p = KittenG2P()
         self.g2p_config = getattr(self.g2p, "config", g2p_config)

@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kittensynth"
 dynamic = ["version"]
-description = "KittenTTS synthesis with local TTS 2 frontends, kitteng2p, and OnnxVoice"
+description = "KittenTTS synthesis with packaged kitteng2p frontends and OnnxVoice"
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
 license = "Apache-2.0"
@@ -17,12 +17,9 @@ authors = [{name = "kittensynth contributors"}]
 keywords = ["tts", "kitten", "kittentts", "onnx", "onnxruntime", "speech"]
 dependencies = [
   "numpy>=1.23",
-  "kitteng2p>=0.1.4,<0.2",
+  "kitteng2p>=0.1.5,<0.2",
   "onnxvoice>=0.2.10,<0.3",
   "audiosig>=0.1.4,<0.2",
-  "misaki==0.9.4",
-  "phonemizer==3.6.0",
-  "espeakng-loader==0.2.4",
   "num2words>=0.5.14,<0.6",
 ]
 classifiers = [
@@ -38,7 +35,7 @@ classifiers = [
 huggingface = ["onnxvoice[huggingface]>=0.2.10,<0.3"]
 cpu = ["onnxvoice[cpu,huggingface]>=0.2.10,<0.3"]
 gpu = ["onnxvoice[gpu,huggingface]>=0.2.10,<0.3"]
-bundled-g2p = ["kitteng2p[bundled]>=0.1.4,<0.2"]
+bundled-g2p = ["kitteng2p[bundled]>=0.1.5,<0.2"]
 docs = [
   "sphinx>=7.0.0",
   "myst-parser>=2.0.0",
@@ -70,11 +67,7 @@ include = ["kittensynth*"]
 kittensynth = [
   "py.typed",
   "data/*.json",
-  "data/tts2_frontends/*.json",
-  "data/tts2_bart/*.onnx",
-  "data/tts2_bart/*.json",
-  "data/tts2_frontends/*/*.json",
-  "data/tts2_frontends/common/g2p/*.json",
+  "data/tts2_frontends/voice_inventory.json",
 ]
 
 [tool.setuptools_scm]

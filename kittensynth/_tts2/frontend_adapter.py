@@ -1,108 +1,116 @@
 from __future__ import annotations
 
-import json
-from pathlib import Path
+from dataclasses import replace
 from typing import Any
 
 from kitteng2p import (
-    KittenG2P,
     KittenG2PConfig,
     PhonemizeResult,
-    PronunciationDiagnostic,
-    PronunciationTrace,
+    PronunciationOverride,
+)
+from kitteng2p import (
+    KittenTTS2G2P as ProfileTTS2G2P,
 )
 
-from .frontend import Frontend, phonemize_v1, phonemize_v2
+from ..tts2_normalization import normalize as normalize_english
+
+_PUNCTUATION = frozenset(".,!?;:…")
 
 
 class KittenTTS2G2P:
-    """Adapt the pinned Kitten TTS 2 frontend to KittenSynth's G2P protocol."""
+    """Apply KittenSynth's English preparation before the packaged TTS 2 frontend."""
 
     _kittensynth_owned = True
 
     def __init__(
         self,
-        *,
-        config_path: str | Path,
+        family: str,
         language: str,
-        resolver: Any | None = None,
+        *,
         resolver_config: KittenG2PConfig | None = None,
+        backend: Any | None = None,
     ) -> None:
-        if resolver is not None and resolver_config is not None:
-            raise ValueError("resolver and resolver_config cannot both be supplied")
-        self.config_path = Path(config_path)
-        with self.config_path.open(encoding="utf-8") as file:
-            self.model_config = json.load(file)
-        if language not in self.model_config["languages"]:
-            raise ValueError(f"language {language!r} is not supported by this Kitten TTS 2 model")
-        self.language = language
-        language_config = self.model_config["languages"][language]
-        self.phonemizer_version = language_config.get(
-            "phonemizer", self.model_config.get("phonemizer", "v1")
+        self._frontend = ProfileTTS2G2P(
+            family,
+            language,
+            config=resolver_config,
+            backend=backend,
         )
-        if self.phonemizer_version not in {"v1", "v2"}:
-            raise ValueError(f"unsupported Kitten TTS 2 phonemizer {self.phonemizer_version!r}")
+        self.profile = self._frontend.profile
+        self.language = self.profile.language
+        self.phonemizer_version = self.profile.phonemizer_version
+        self.vocab = self.profile.vocabulary
+        self.config = self._frontend.config
+        self._closed = False
 
-        with (self.config_path.parent / self.model_config["vocab"]).open(encoding="utf-8") as file:
-            self.vocab: dict[str, int] = json.load(file)
-        g2p_dir = self.config_path.parent / self.model_config.get("g2p_dir", "g2p")
-        self.frontend = Frontend(self.phonemizer_version, self.vocab, str(g2p_dir))
-        self._language_g2p: Any | None = None
-        self._resolver = resolver
-        self._resolver_config = resolver_config
-        self._owns_resolver = False
-        self.config = getattr(resolver, "config", resolver_config)
+    @property
+    def backend(self) -> Any:
+        return self._frontend.backend
 
     @property
     def pronunciation_identity(self) -> tuple[dict[str, Any], ...]:
-        identity = getattr(self._resolver, "pronunciation_identity", ())
-        return tuple(identity)
+        return tuple(self._frontend.pronunciation_identity)
 
-    def _g2p(self) -> Any:
-        if self._language_g2p is None:
-            self._language_g2p = self.frontend.g2p(self.language)
-        return self._language_g2p
+    def _normalize(self, text: str) -> str:
+        return normalize_english(text) if self.language == "en" else text
 
-    def _needs_resolver(self, tokens: Any, pronunciation_overrides: Any) -> bool:
-        if tokens is not None or pronunciation_overrides is not None or self._resolver is not None:
-            return True
-        config = self._resolver_config
+    def _needs_resolution(self, tokens: Any, pronunciation_overrides: Any) -> bool:
         return bool(
-            config is not None
-            and (getattr(config, "lexicons", None) or getattr(config, "g2lex_files", None))
+            tokens is not None
+            or pronunciation_overrides is not None
+            or self.config.lexicons
+            or self.config.g2lex_files
         )
 
-    def _get_resolver(self) -> Any:
-        if self._resolver is None:
-            config = self._resolver_config or KittenG2PConfig(language=self.language)
-            self._resolver = KittenG2P(config)
-            self.config = getattr(self._resolver, "config", config)
-            self._owns_resolver = True
-        return self._resolver
+    def phonemize_prepared(
+        self,
+        text: str,
+        *,
+        tokens: Any = None,
+        pronunciation_overrides: Any = None,
+    ) -> PhonemizeResult:
+        if self._closed:
+            raise RuntimeError("KittenTTS2G2P is closed")
+        if not isinstance(text, str):
+            raise TypeError("prepared text must be a string")
+        if self.language != "en":
+            return self._frontend.phonemize_prepared(
+                text,
+                tokens=tokens,
+                pronunciation_overrides=pronunciation_overrides,
+            )
 
-    def _phonemize(self, text: str) -> tuple[str, set[str]]:
-        result = self._g2p()(text)
-        phonemes = result.phonemes
-        if self.language == "en" and self.phonemizer_version == "v2":
-            phonemes = phonemize_v2.fold_extra(phonemes)
-        return phonemes, set(result.dropped)
+        if not self._needs_resolution(tokens, pronunciation_overrides):
+            result = self._frontend.phonemize_prepared(self._normalize(text))
+            return replace(result, text=text)
 
-    def _fold_control_phonemes(self, phonemes: str) -> str:
-        module = phonemize_v2 if self.phonemizer_version == "v2" else phonemize_v1
-        folded = phonemes
-        for source, target in module.FOLD.items():
-            folded = folded.replace(source, target)
-        if self.language in {"ja", "zh"}:
-            folded = "".join(char for char in folded if char not in module.CJK_STRIP)
-        return folded
+        resolved = self._frontend.phonemize_prepared(
+            text,
+            tokens=tokens,
+            pronunciation_overrides=pronunciation_overrides,
+        )
+        controls = tuple(trace for trace in resolved.pronunciation_trace if trace.phonemes)
+        if not controls:
+            result = self._frontend.phonemize_prepared(self._normalize(text))
+            return replace(
+                result,
+                text=text,
+                pronunciation_trace=resolved.pronunciation_trace,
+                diagnostics=(*resolved.diagnostics, *result.diagnostics),
+            )
+
+        return self._phonemize_with_controls(text, resolved, controls)
 
     def _phonemize_with_controls(
         self,
         text: str,
-        traces: tuple[PronunciationTrace, ...],
-    ) -> tuple[str, set[str]]:
+        resolved: PhonemizeResult,
+        controls: tuple[Any, ...],
+    ) -> PhonemizeResult:
         pieces: list[str] = []
-        dropped: set[str] = set()
+        dropped: list[str] = []
+        diagnostics = list(resolved.diagnostics)
+        unpronounceable: list[str] = []
         cursor = 0
 
         def append(value: str, *, separate: bool = False) -> None:
@@ -112,82 +120,69 @@ class KittenTTS2G2P:
                 pieces.append(" ")
             pieces.append(value)
 
-        for trace in traces:
+        def append_result(result: PhonemizeResult, *, separate: bool = False) -> None:
+            append(result.phonemes, separate=separate)
+            dropped.extend(result.dropped_symbols)
+            diagnostics.extend(result.diagnostics)
+            unpronounceable.extend(result.unpronounceable_words)
+
+        for trace in controls:
             if trace.start < cursor:
                 raise ValueError("pronunciation controls overlap")
             plain_text = text[cursor : trace.start]
-            plain_phonemes, plain_dropped = self._phonemize(plain_text)
-            dropped.update(plain_dropped)
-            append(
-                plain_phonemes,
+            plain = self._frontend.phonemize_prepared(self._normalize(plain_text))
+            append_result(
+                plain,
                 separate=bool(pieces and cursor < len(text) and text[cursor].isspace()),
             )
 
-            replacement = self._fold_control_phonemes(trace.phonemes)
-            unsupported = sorted({char for char in replacement if char not in self.vocab})
-            if unsupported:
-                raise ValueError(
-                    f"Kitten TTS 2 {self.language} cannot encode pronunciation control at "
-                    f"{trace.start}:{trace.end}; unsupported IPA symbols: {unsupported!r}"
-                )
-            append(
-                replacement,
+            control_text = text[trace.start : trace.end]
+            override = PronunciationOverride(
+                start=0,
+                end=len(control_text),
+                phonemes=trace.phonemes,
+            )
+            controlled = self._frontend.phonemize_prepared(
+                control_text,
+                pronunciation_overrides=(override,),
+            )
+            append_result(
+                controlled,
                 separate=trace.start > 0 and text[trace.start - 1].isspace(),
             )
-            cursor = trace.end
 
-        suffix = text[cursor:]
-        suffix_phonemes, suffix_dropped = self._phonemize(suffix)
-        dropped.update(suffix_dropped)
-        append(
-            suffix_phonemes,
+            end = trace.end
+            while end < len(text) and text[end] in _PUNCTUATION:
+                end += 1
+            append(text[trace.end : end])
+            cursor = end
+
+        suffix_text = text[cursor:]
+        suffix = self._frontend.phonemize_prepared(self._normalize(suffix_text))
+        append_result(
+            suffix,
             separate=cursor < len(text) and text[cursor].isspace(),
         )
-        return "".join(pieces), dropped
-
-    def phonemize_prepared(
-        self,
-        text: str,
-        *,
-        tokens: Any = None,
-        pronunciation_overrides: Any = None,
-    ) -> PhonemizeResult:
-        if not isinstance(text, str):
-            raise TypeError("prepared text must be a string")
-        traces: tuple[PronunciationTrace, ...] = ()
-        diagnostics: tuple[PronunciationDiagnostic, ...] = ()
-        if self._needs_resolver(tokens, pronunciation_overrides):
-            resolved = self._get_resolver().phonemize_prepared(
-                text,
-                tokens=tokens,
-                pronunciation_overrides=pronunciation_overrides,
-            )
-            traces = tuple(resolved.pronunciation_trace)
-            diagnostics = tuple(resolved.diagnostics)
-            controls = tuple(trace for trace in traces if trace.phonemes)
-        else:
-            controls = ()
-
-        if controls:
-            phonemes, dropped = self._phonemize_with_controls(text, controls)
-        else:
-            phonemes, dropped = self._phonemize(text)
-        token_ids = (0, *(self.vocab[char] for char in phonemes), 10, 0)
+        phonemes = "".join(pieces)
+        ids = tuple(self.vocab[symbol] for symbol in phonemes)
         return PhonemizeResult(
             text=text,
             raw_phonemes=phonemes,
             phonemes=phonemes,
-            token_ids=token_ids,
+            token_ids=(
+                self.profile.frame_prefix_id,
+                *ids,
+                *self.profile.frame_suffix_ids,
+            ),
             language=self.language,
-            dropped_symbols=tuple(sorted(dropped)),
-            pronunciation_trace=traces,
-            diagnostics=diagnostics,
+            dropped_symbols=tuple(dict.fromkeys(dropped)),
+            pronunciation_trace=resolved.pronunciation_trace,
+            diagnostics=tuple(diagnostics),
+            unpronounceable_words=tuple(dict.fromkeys(unpronounceable)),
         )
 
     def close(self) -> None:
-        if self._owns_resolver:
-            close = getattr(self._resolver, "close", None)
-            if callable(close):
-                close()
-        self._resolver = None
-        self._language_g2p = None
+        if self._closed:
+            return
+        self._frontend.close()
+        self._closed = True

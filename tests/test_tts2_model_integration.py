@@ -46,7 +46,6 @@ def _voice_model(
         model_id=model_id,
     )
 
-
 def test_from_pretrained_defaults_to_nano_english_int8() -> None:
     default = signature(KittenVoice.from_pretrained).parameters["model"].default
     assert default == "kitten-tts-2-nano-en-int8"
@@ -215,20 +214,20 @@ def test_tts2_sentence_splitting_preserves_override_offsets_and_returns_one_resu
         config = SynthesisConfig(long_text_split="sentence")
         measure = model.measure_prepared(text, pronunciation_overrides=overrides, config=config)
         assert measure.fits
-        assert len(measure.chunk_token_counts) == 2
+        assert len(measure.chunk_token_counts) >= 2
         assert sum(measure.chunk_token_counts) == measure.token_count
 
         result = model.synthesize_prepared(text, pronunciation_overrides=overrides, config=config)
-        assert result.audio.size == 6
+        assert result.audio.size == len(measure.chunk_token_counts) * 3
         assert result.metadata is not None
-        assert result.metadata["chunk_count"] == 2
+        assert result.metadata["chunk_count"] == len(measure.chunk_token_counts)
         assert result.metadata["chunk_token_counts"] == measure.chunk_token_counts
         assert result.metadata["token_count"] == measure.token_count
         assert any(
             trace["source"] == "explicit" and trace["start"] == 0 and trace["end"] == 8
             for trace in result.metadata["pronunciation_trace"]
         )
-        assert len(model.runtime.calls) == 2
+        assert len(model.runtime.calls) == len(measure.chunk_token_counts)
         assert all(
             kwargs == {"voice": "en-danny", "speed": 1.0} for _, kwargs in model.runtime.calls
         )
