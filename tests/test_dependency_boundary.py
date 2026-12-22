@@ -6,13 +6,20 @@ except ModuleNotFoundError:
     import tomli as tomllib
 
 
-def test_g2p_is_a_separate_dependency():
+def test_tts2_frontend_dependencies_do_not_require_torch():
     data = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
-    deps = " ".join(data["project"]["dependencies"]).lower()
-    assert "kitteng2p" in deps
-    assert "onnxvoice" in deps
-    assert "phonemizer" not in deps
-    assert "espeakng-runtime" not in deps
+    deps = data["project"]["dependencies"]
+    lowered = " ".join(deps).lower()
+
+    assert "kitteng2p" in lowered
+    assert "onnxvoice" in lowered
+    assert "misaki==0.9.4" in lowered
+    assert "phonemizer==3.6.0" in lowered
+    assert "espeakng-loader==0.2.4" in lowered
+    assert "num2words" in lowered
+    assert "torch" not in lowered
+    assert "transformers" not in lowered
+    assert "espeakng-runtime" not in lowered
 
 
 def test_kitteng2p_dependency_floors_match_the_verified_release():

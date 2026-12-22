@@ -1,0 +1,24 @@
+{
+  "family": "mini",
+  "phonemizer": "v2",
+  "vocab": "../common/vocab_v2.json",
+  "g2p_dir": "../common/g2p",
+  "languages": {
+    "da": { "phonemizer": "v2" },
+    "de": { "phonemizer": "v2" },
+    "en": { "phonemizer": "v2" },
+    "es": { "phonemizer": "v2" },
+    "fi": { "phonemizer": "v2" },
+    "fr": { "phonemizer": "v2" },
+    "hi": { "phonemizer": "v2" },
+    "it": { "phonemizer": "v2" },
+    "ja": { "phonemizer": "v2" },
+    "ko": { "phonemizer": "v2" },
+    "nl": { "phonemizer": "v2" },
+    "pt": { "phonemizer": "v2" },
+    "ru": { "phonemizer": "v2" },
+    "sv": { "phonemizer": "v2" },
+    "sw": { "phonemizer": "v2" },
+    "tr": { "phonemizer": "v2" }
+  }
+}

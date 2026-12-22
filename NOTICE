@@ -1,4 +1,3 @@
 kittensynth
 
-This repository contains independently authored integration/frontend code. It does not include or
-relicense KittenTTS model weights or voice-style assets. Runtime assets retain upstream licensing.
+KittenSynth includes frontend code and selected text-processing assets adapted from KittenML/KittenTTS at commit `7dbd28f8d5183a2c1657675977813c91fb6d2c0c`. Those upstream components are provided under Apache-2.0; see the pinned-source and asset records in `docs/onnxvoice-contract.md` and `tests/test_tts2_assets.py`. The packaged BART ONNX graphs are frontend G2P assets, not acoustic TTS model weights. KittenSynth does not bundle acoustic TTS model weights or voice-style archives; downloaded runtime assets retain their upstream licenses.

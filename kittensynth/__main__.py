@@ -11,9 +11,15 @@ from .voice_level import VoiceLevelConfig
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Synthesize one prepared KittenTTS request")
     parser.add_argument("text")
-    parser.add_argument("--model", default="nano-0.8-int8")
-    parser.add_argument("--voice", default="Jasper")
+    parser.add_argument("--model", default="kitten-tts-2-nano-en-int8")
+    parser.add_argument("--voice", default=None)
     parser.add_argument("--speed", type=float, default=1.0)
+    parser.add_argument(
+        "--long-text-split",
+        choices=("none", "sentence"),
+        default="none",
+        help="opt in to sentence splitting for oversized Kitten TTS 2 requests",
+    )
     parser.add_argument(
         "--voice-level",
         choices=("off", "calibrated"),
@@ -37,6 +43,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     config = SynthesisConfig(
         speed=args.speed,
         voice_level=VoiceLevelConfig(mode=args.voice_level, gain_db=args.gain_db),
+        long_text_split=args.long_text_split,
     )
     with KittenVoice.from_pretrained(
         args.model,

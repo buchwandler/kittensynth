@@ -48,6 +48,16 @@ def test_voice_level_config_rejects_invalid_mode(mode):
         VoiceLevelConfig(mode=mode)  # type: ignore[arg-type]
 
 
+def test_synthesis_config_defaults_to_no_long_text_splitting() -> None:
+    assert SynthesisConfig().validated().long_text_split == "none"
+
+
+@pytest.mark.parametrize("mode", ["automatic", "", None, 1])
+def test_synthesis_config_rejects_unknown_long_text_split_mode(mode) -> None:
+    with pytest.raises(InvalidSynthesisConfigError):
+        SynthesisConfig(long_text_split=mode).validated()  # type: ignore[arg-type]
+
+
 @pytest.mark.parametrize("gain_db", [float("nan"), float("inf"), -float("inf"), True])
 def test_voice_level_config_rejects_non_finite_or_boolean_gain(gain_db):
     with pytest.raises(InvalidSynthesisConfigError):

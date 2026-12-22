@@ -206,7 +206,7 @@ def load_local_config(path: str | Path | None) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise UnsupportedModelError("Kitten config.json must contain an object")
     profile = raw.get("type")
-    if profile not in {"ONNX1", "ONNX2", None}:
+    if profile not in {"ONNX1", "ONNX2", "KITTEN2_TINY", None}:
         raise UnsupportedModelError(f"unsupported Kitten runtime profile: {profile!r}")
     if isinstance(raw.get("voice_aliases"), dict):
         metadata["voice_aliases"] = {

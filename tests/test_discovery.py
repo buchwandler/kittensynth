@@ -170,7 +170,7 @@ def test_default_voice_prefers_explicit_catalog_value(monkeypatch):
     assert discovery.discover_models()[0].default_voice == "Aria"
 
 
-def test_default_voice_prefers_jasper_then_first_alias(monkeypatch):
+def test_default_voice_prefers_jasper_then_english_first_alias(monkeypatch):
     jasper_item = _kitten_item(
         voices=("Aria", "Jasper"),
         metadata={"voice_aliases": {"Aria": "a", "Jasper": "j"}},
@@ -180,13 +180,27 @@ def test_default_voice_prefers_jasper_then_first_alias(monkeypatch):
         voices=("Aria", "Luna"),
         metadata={"voice_aliases": {"Aria": "a", "Luna": "l"}},
     )
+    tts2_item = _kitten_item(
+        id="kitten-tts-2-nano",
+        voices=("de-anna", "en-danny", "en-edith"),
+        metadata={
+            "family": "nano",
+            "voice_aliases": {
+                "de-anna": "anna",
+                "en-danny": "danny",
+                "en-edith": "edith",
+            },
+        },
+    )
     monkeypatch.setattr(
-        discovery, "_manager", lambda **kwargs: FakeManager([jasper_item, first_item], [])
+        discovery,
+        "_manager",
+        lambda **kwargs: FakeManager([jasper_item, first_item, tts2_item], []),
     )
 
     models = discovery.discover_models()
 
-    assert [model.default_voice for model in models] == ["Jasper", "Aria"]
+    assert [model.default_voice for model in models] == ["Jasper", "Aria", "en-danny"]
 
 
 def test_discover_models_uses_safe_sample_rate_fallback(monkeypatch):

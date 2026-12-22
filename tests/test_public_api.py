@@ -59,6 +59,9 @@ def test_request_api_contract_is_truthful_and_public():
         "supports_voice_level": False,
         "caller_owns_text_boundaries": True,
         "supports_request_measurement": True,
+        "supports_opt_in_long_text_split": True,
+        "long_text_split_default": "none",
+        "long_text_split_mode": "sentence",
         "measurement_entrypoint": "KittenVoice.measure_prepared",
         "measurement_metric": "model_tokens",
     }
@@ -85,6 +88,7 @@ def test_request_api_v2_exposes_optional_linguistic_inputs_on_both_paths():
         assert parameters["tokens"].default is None
         assert parameters["pronunciation_overrides"].default is None
 
+    assert signature(kittensynth.KittenVoice.measure_prepared).parameters["config"].default is None
     assert kittensynth.runtime_identity()["request_api_version"] == "2"
 
 

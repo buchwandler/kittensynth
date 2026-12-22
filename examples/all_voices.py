@@ -19,7 +19,7 @@ DEFAULT_TEXT = "A prepared speech sample for comparing every Kitten voice."
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default="nano-0.8-int8")
+    parser.add_argument("--model", default="kitten-tts-2-nano-en-int8")
     parser.add_argument("--text", default=DEFAULT_TEXT)
     parser.add_argument("--speed", type=float, default=1.0)
     parser.add_argument("--cache-dir", type=Path)

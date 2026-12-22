@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kittensynth"
 dynamic = ["version"]
-description = "KittenTTS synthesis frontend backed by kitteng2p and OnnxVoice"
+description = "KittenTTS synthesis with local TTS 2 frontends, kitteng2p, and OnnxVoice"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}
@@ -20,6 +20,10 @@ dependencies = [
   "kitteng2p>=0.1.3,<0.2",
   "onnxvoice>=0.2.10,<0.3",
   "audiosig>=0.1.4,<0.2",
+  "misaki==0.9.4",
+  "phonemizer==3.6.0",
+  "espeakng-loader==0.2.4",
+  "num2words>=0.5.14,<0.6",
 ]
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -65,7 +69,15 @@ where = ["."]
 include = ["kittensynth*"]
 
 [tool.setuptools.package-data]
-kittensynth = ["py.typed", "data/*.json"]
+kittensynth = [
+  "py.typed",
+  "data/*.json",
+  "data/tts2_frontends/*.json",
+  "data/tts2_bart/*.onnx",
+  "data/tts2_bart/*.json",
+  "data/tts2_frontends/*/*.json",
+  "data/tts2_frontends/common/g2p/*.json",
+]
 
 [tool.setuptools_scm]
 fallback_version = "0.1.dev0"

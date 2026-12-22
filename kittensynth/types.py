@@ -52,13 +52,14 @@ class SynthesisResult:
 
 @dataclass(frozen=True, slots=True)
 class SynthesisMeasure:
-    """Exact model-input measurement for a prepared synthesis request."""
+    """Model-token count and per-inference limits for a prepared request."""
 
     token_count: int
     max_tokens: int | None
     fits: bool | None
     model_id: str | None = None
     metadata: Mapping[str, Any] = field(default_factory=dict)
+    chunk_token_counts: tuple[int, ...] = ()
 
     def __post_init__(self) -> None:
         if (
@@ -77,7 +78,23 @@ class SynthesisMeasure:
 
         if self.fits is not None and not isinstance(self.fits, bool):
             raise ValueError("fits must be a bool or None")
-        expected_fits = None if self.max_tokens is None else self.token_count <= self.max_tokens
+        try:
+            chunk_token_counts = tuple(self.chunk_token_counts)
+        except TypeError as exc:
+            raise ValueError("chunk_token_counts must be a sequence of integers") from exc
+        if any(
+            isinstance(count, bool) or not isinstance(count, int) or count < 0
+            for count in chunk_token_counts
+        ):
+            raise ValueError("chunk_token_counts must contain non-negative integers")
+        if chunk_token_counts and sum(chunk_token_counts) != self.token_count:
+            raise ValueError("chunk_token_counts must sum to token_count")
+        if self.max_tokens is None:
+            expected_fits = None
+        elif chunk_token_counts:
+            expected_fits = max(chunk_token_counts, default=0) <= self.max_tokens
+        else:
+            expected_fits = self.token_count <= self.max_tokens
         if self.fits is not expected_fits:
             raise ValueError("fits must match token_count and max_tokens")
 
@@ -95,3 +112,4 @@ class SynthesisMeasure:
             if isinstance(value, float) and not math.isfinite(value):
                 raise ValueError("metadata float values must be finite")
         object.__setattr__(self, "metadata", MappingProxyType(metadata))
+        object.__setattr__(self, "chunk_token_counts", chunk_token_counts)

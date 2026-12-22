@@ -1,6 +1,8 @@
 include README.md LICENSE NOTICE docs/changelog.md
 recursive-include docs *.md *.py *.txt Makefile make.bat
 include kittensynth/data/*.json
+recursive-include kittensynth/data/tts2_bart *.json *.onnx
+recursive-include kittensynth/data/tts2_frontends *.json
 recursive-include examples *.py *.md
 recursive-include benchmarks *.py *.md *.json
 prune benchmarks/output

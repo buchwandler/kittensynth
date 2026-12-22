@@ -12,8 +12,8 @@ try:
 except ModuleNotFoundError:
     from _output import artefact_path
 
-MODEL = os.environ.get("KITTENSYNTH_EXAMPLE_MODEL", "nano-0.8-int8")
-VOICE = os.environ.get("KITTENSYNTH_EXAMPLE_VOICE", "Jasper")
+MODEL = os.environ.get("KITTENSYNTH_EXAMPLE_MODEL", "kitten-tts-2-nano-en-int8")
+VOICE = os.environ.get("KITTENSYNTH_EXAMPLE_VOICE") or None
 TEXT = "Hello from KittenSynth. This is prepared, speakable text."
 
 with KittenVoice.from_pretrained(MODEL) as model:
@@ -30,7 +30,7 @@ wav_path = artefact_path("basic.wav")
 result.save_wav(wav_path)
 print(
     f"Model: {MODEL}\n"
-    f"Voice: {VOICE}\n"
+    f"Voice: {result.voice}\n"
     f"Duration: {result.duration_seconds:.2f}s\n"
     f"Sample rate: {result.sample_rate} Hz\n"
     f"WAV: {wav_path}"

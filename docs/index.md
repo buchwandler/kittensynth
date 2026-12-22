@@ -1,6 +1,6 @@
 # KittenSynth
 
-KittenSynth is a prepared-text speech synthesis frontend backed by kitteng2p and OnnxVoice.
+KittenSynth integrates Kitten 0.8 through kitteng2p and uses an in-project, parity-tested frontend for Kitten TTS 2. OnnxVoice owns acoustic model installation and inference.
 
 ```{toctree}
 :maxdepth: 2

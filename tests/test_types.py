@@ -88,3 +88,22 @@ def test_synthesis_measure_reports_known_maximum_fit(token_count, expected_fits)
         fits=expected_fits,
     )
     assert measure.fits is expected_fits
+
+
+def test_synthesis_measure_reports_split_request_counts() -> None:
+    measure = SynthesisMeasure(
+        token_count=12,
+        max_tokens=7,
+        fits=True,
+        chunk_token_counts=(6, 6),
+    )
+
+    assert measure.token_count == 12
+    assert measure.chunk_token_counts == (6, 6)
+    with pytest.raises(ValueError, match="sum to token_count"):
+        SynthesisMeasure(
+            token_count=12,
+            max_tokens=7,
+            fits=True,
+            chunk_token_counts=(6, 5),
+        )

@@ -161,7 +161,12 @@ def _model_from_item(item: Any, records: tuple[Any, ...]) -> DiscoveredModel:
     elif "Jasper" in voice_ids:
         default_voice = "Jasper"
     else:
-        default_voice = voice_ids[0] if voice_ids else None
+        english_voice = None
+        if metadata.get("family") in {"nano", "pico", "mini"}:
+            english_voice = next(
+                (voice_id for voice_id in voice_ids if voice_id.startswith("en-")), None
+            )
+        default_voice = english_voice or (voice_ids[0] if voice_ids else None)
 
     return DiscoveredModel(
         id=item_id,

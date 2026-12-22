@@ -1,0 +1,16 @@
+{
+  "family": "pico",
+  "phonemizer": "v1",
+  "vocab": "../common/vocab_v1.json",
+  "g2p_dir": "../common/g2p",
+  "languages": {
+    "en": { "phonemizer": "v1" },
+    "de": { "phonemizer": "v1" },
+    "es": { "phonemizer": "v1" },
+    "fr": { "phonemizer": "v1" },
+    "hi": { "phonemizer": "v1" },
+    "it": { "phonemizer": "v1" },
+    "pt": { "phonemizer": "v1" },
+    "ru": { "phonemizer": "v1" }
+  }
+}

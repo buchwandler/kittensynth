@@ -19,6 +19,9 @@ _REQUEST_API_CONTRACT: Mapping[str, str | bool] = MappingProxyType(
         "supports_voice_level": False,
         "caller_owns_text_boundaries": True,
         "supports_request_measurement": True,
+        "supports_opt_in_long_text_split": True,
+        "long_text_split_default": "none",
+        "long_text_split_mode": "sentence",
         "measurement_entrypoint": "KittenVoice.measure_prepared",
         "measurement_metric": "model_tokens",
     }

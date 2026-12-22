@@ -1,6 +1,6 @@
 # kittensynth
 
-KittenTTS synthesis layer built on **kitteng2p + OnnxVoice**.
+KittenTTS synthesis layer with a KittenSynth-local TTS 2 frontend and OnnxVoice acoustic inference.
 
 ## Installation
 
@@ -19,7 +19,9 @@ python -m pip install "kittensynth[gpu]"
 python -m pip install "kittensynth[cpu,bundled-g2p]"
 ```
 
-Managed `KittenVoice.from_pretrained()` downloads require network access on a cold cache, an ONNX Runtime provider, and a working G2P runtime. The CPU plus bundled G2P command above is the copy/paste setup for the examples.
+Managed `from_pretrained()` downloads require network access on a cold cache, an ONNX Runtime provider, and a working G2P runtime. `kittensynth[cpu]` is the minimal managed CPU setup for the default TTS 2 model. Add `bundled-g2p` when using legacy Kitten 0.8 G2P resources.
+
+Kitten TTS 2 Nano, Pico, and Mini use packaged local frontends and frontend assets. The English BART fallback runs through ONNX Runtime, so TTS 2 English needs an ONNX Runtime provider from the `cpu` or `gpu` extra. PyTorch and Transformers are not production dependencies.
 
 ## Documentation
 
@@ -41,31 +43,30 @@ There is **no `src/` layer** and no hard-coded package version.
 ## Architecture
 
 ```text
-prepared speakable English
+prepared speakable text
         |
         v
-kitteng2p
-  - eSpeak
-  - Kitten phoneme tokenization
-  - Kitten v0.8 token IDs
+frontend selected by model family
+  - kitteng2p for Kitten 0.8
+  - KittenSynth-local v1/v2 for Kitten TTS 2
         |
         v
 kittensynth
-  - voice alias/style row
-  - speed-prior policy
+  - token capacity and opt-in TTS 2 splitting
+  - voice alias/style row and speed policy
+  - annotation/override span preservation
         |
         v
 onnxvoice
   - catalogs/install/cache/integrity
   - ORT providers/sessions
-  - Kitten graph ABI
+  - Kitten 0.8 and TTS 2 graph ABI
         |
         v
 float32 waveform
 ```
 
-`kittensynth` has **no direct eSpeak or phonemizer dependency**. That is now entirely owned by
-`kitteng2p`.
+The Kitten 0.8 frontend remains in `kitteng2p`. Kitten TTS 2 uses the in-project frontend implementation, including its v1/v2 tokenizers and a torch-free ONNX BART fallback for English.
 
 ## Required OnnxVoice contract
 
@@ -93,13 +94,16 @@ with 24 kHz metadata and Kitten voice aliases/speed priors.
 ```python
 from kittensynth import KittenVoice
 
-with KittenVoice.from_pretrained("nano-0.8-int8") as model:
-    result = model.synthesize_prepared(
-        "Hello from KittenSynth.",
-        voice="Jasper",
-    )
+with KittenVoice.from_pretrained() as model:
+    result = model.synthesize_prepared("Hello from KittenSynth.")
     result.save_wav("hello.wav")
 ```
+
+`from_pretrained()` defaults to `kitten-tts-2-nano-en-int8`; `voice=None` selects the catalog-derived `en-danny` candidate. Legacy IDs such as `nano-0.8-int8` remain explicitly selectable and retain their `Jasper` default.
+
+### Migration from Kitten 0.8
+
+Existing model IDs and the `Jasper` alias remain supported. To keep the old frontend and voice set, continue selecting a legacy ID such as `nano-0.8-int8`. The new default is Kitten TTS 2 Nano English INT8; omit `voice` to use its `en-danny` catalog candidate. TTS 2 model IDs encode family, language, and quality, and local multi-language models accept `language=` in `from_local()`.
 
 ## Public discovery and Readio adapter contract
 
@@ -115,29 +119,43 @@ for model in models:
 print(runtime_identity())
 ```
 
-A catalog default voice takes precedence; otherwise KittenSynth selects `Jasper` when listed, then the first public alias. Catalog-provided voice metadata is preserved. When a catalog provides only `metadata.voice_aliases`, voices are described with unknown gender and English language defaults; gender is never guessed from an alias.
+Explicit catalog defaults take precedence. For TTS 2 families without one, KittenSynth selects the first English alias; legacy models retain `Jasper` when listed, then the first public alias. Catalog-provided voice metadata is preserved. When a catalog provides only `metadata.voice_aliases`, voices are described with unknown gender and English language defaults; gender is never guessed from an alias.
 
-`runtime_identity()` returns deterministic engine, KittenSynth, kitteng2p, OnnxVoice, and request-API versions. It contains no paths or machine-local state. `request_api_contract()` declares `KittenVoice.synthesize_prepared` as the synthesis entrypoint and advertises `KittenVoice.measure_prepared` for exact `model_tokens` request measurement; prepared-text boundaries remain caller-owned. KittenSynth supports optional linguistic tokens, explicit IPA pronunciation overrides, and configured G2Lex sources; whole-request phonemes, speakers, word timings, and request-level voice controls remain unsupported. The package exports typed errors such as `EmptyTextError`, `InvalidVoiceError`, `OnnxVoiceContractError`, `CatalogUnavailableError`, and `ModelInferenceError`; no Readio dependency is required.
+`runtime_identity()` returns deterministic engine, KittenSynth, kitteng2p, OnnxVoice, and request-API versions without paths or machine-local state. `request_api_contract()` advertises measurement and opt-in long-text splitting, disabled by default; `SynthesisConfig(long_text_split="sentence")` is supported for TTS 2 only. KittenSynth forwards optional token annotations and IPA overrides without dropping spans. Whole-request phonemes, speakers, word timings, and request-level voice controls remain unsupported. No Readio dependency is required.
 
 ## Measure prepared input without inference
 
-`KittenVoice.measure_prepared(text)` runs the same KittenG2P prepared-text frontend used by synthesis and returns the exact number of model token IDs without running acoustic ONNX inference:
+`KittenVoice.measure_prepared(text)` uses the same model-family frontend as synthesis and returns exact model-token counts without acoustic inference:
 
 ```python
 from kittensynth import KittenVoice
 
-with KittenVoice.from_pretrained("nano-0.8-int8") as model:
+with KittenVoice.from_pretrained() as model:
     measure = model.measure_prepared("Prepared speakable text.")
     print(measure.token_count, measure.max_tokens, measure.fits)
 ```
 
-For supported Kitten 0.8 models, `max_tokens` is the hard limit of 512 total model-input IDs, derived from the model's 512-position embedding table. The count includes KittenG2P's framed sequence `(0, *ids, 10, 0)`, and `fits` is always `token_count <= max_tokens`.
+KittenSynth currently enforces a 512-ID input limit, including the frontend frame `(0, *ids, 10, 0)`. With the default `long_text_split="none"`, an oversized synthesis request raises `SynthesisInputTooLongError`; text is never truncated.
 
-The `capacity_policy_revision` metadata identifies the model, frontend, and capacity policy used for the measurement. Measurement does not run acoustic inference. Synthesis rejects over-limit input with `SynthesisInputTooLongError` and never truncates or splits text.
+For TTS 2 only, opt in with `SynthesisConfig(long_text_split="sentence")`. The frontend splits oversized requests at sentence boundaries, then at whitespace when a sentence itself is too long. Annotation and pronunciation-override spans are kept intact and traces remain request-relative. Chunk audio is concatenated into one `SynthesisResult`.
+
+```python
+from kittensynth import KittenVoice, SynthesisConfig
+
+text = "First sentence. Second sentence. A longer prepared request."
+config = SynthesisConfig(long_text_split="sentence")
+with KittenVoice.from_pretrained() as model:
+    measure = model.measure_prepared(text, config=config)
+    print(measure.token_count, measure.chunk_token_counts, measure.fits)
+    result = model.synthesize_prepared(text, config=config)
+```
+
+For split measurements, `token_count` is the total across all model inputs, `chunk_token_counts` reports each inference, and `fits` is true when every chunk fits the per-inference limit. Legacy Kitten 0.8 models keep splitting disabled.
+`capacity_policy_revision` identifies the model, frontend, frame IDs, and input-capacity policy used for measurement. Measurement never initializes the acoustic inference runtime.
 
 ## Lexicons and request-level pronunciation context
 
-The default remains eSpeak-only. Select named G2Lex sources or pin local `.g2lex` files through `g2p_config`; source lists are ordered, and explicit IPA spans have highest precedence:
+For legacy Kitten 0.8 models, the KittenG2P default remains eSpeak-only. Select named G2Lex sources or pin local `.g2lex` files through `g2p_config`; source lists are ordered, and explicit IPA spans have highest precedence:
 
 ```python
 from kittensynth import (
@@ -174,13 +192,16 @@ with KittenVoice.from_pretrained("nano-0.8-int8", g2p_config=config) as model:
 from kittensynth import KittenVoice
 
 with KittenVoice.from_local(
-    model_path="kitten_tts_nano_v0_8.onnx",
-    voices_path="voices.npz",
+    model_path="kitten_tts_2_mini_fr.onnx",
+    voices_path="voices_fr.npz",
     config_path="config.json",
+    language="fr",
 ) as model:
-    result = model.synthesize_prepared("Local synthesis.", voice="Bella")
+    result = model.synthesize_prepared("Bonjour du modèle local.")
     result.save_wav("local.wav")
 ```
+
+For legacy Kitten 0.8 local models, omit `language` and keep the existing voice aliases.
 
 ## Examples
 
@@ -193,6 +214,16 @@ python examples/run_all.py --list
 ```
 
 The first managed run may download model assets. Generated WAVs and the all-voices manifest are written under `example-artefacts/` and intentionally gitignored. Use `python examples/run_all.py` to execute each example in an isolated output directory and validate its WAV files.
+
+## CLI
+
+The `kittensynth` command defaults to Nano English INT8 and its catalog-derived voice candidate. Long-text splitting remains off unless requested:
+
+```bash
+kittensynth "Prepared speech." -o speech.wav
+kittensynth "A long prepared request." --long-text-split sentence -o long.wav
+kittensynth "Legacy Kitten 0.8 request." --model nano-0.8-int8 --voice Jasper
+```
 
 ## Static voice-level calibration
 
@@ -259,6 +290,8 @@ Hugo    -> expr-voice-4-m
 Kiki    -> expr-voice-5-f
 Leo     -> expr-voice-5-m
 ```
+
+Kitten TTS 2 uses catalog aliases prefixed by language, such as `en-danny` and `fr-antoine`. The default Nano English candidate is `en-danny`, the first English alias in the pinned catalog. Use `discover_models(language=...)` to inspect installed model families, language variants, and voices.
 
 The style row is selected exactly as upstream v0.8:
 
