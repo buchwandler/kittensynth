@@ -10,9 +10,7 @@ def test_tts2_frontend_dependencies_use_kitteng2p_without_legacy_g2p_packages():
     data = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
     deps = data["project"]["dependencies"]
     optional_deps = [
-        dep
-        for group in data["project"].get("optional-dependencies", {}).values()
-        for dep in group
+        dep for group in data["project"].get("optional-dependencies", {}).values() for dep in group
     ]
     lowered = " ".join((*deps, *optional_deps)).lower()
 

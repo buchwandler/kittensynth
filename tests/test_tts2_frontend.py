@@ -57,9 +57,7 @@ def test_tts2_controls_keep_raw_offsets_while_english_plain_text_is_normalized(
         result = frontend.phonemize_prepared(
             text,
             tokens=(LinguisticToken(start=4, end=7, text="Ada", pos="PROPN"),),
-            pronunciation_overrides=(
-                PronunciationOverride(start=4, end=7, phonemes="ˈeɪdə"),
-            ),
+            pronunciation_overrides=(PronunciationOverride(start=4, end=7, phonemes="ˈeɪdə"),),
         )
         assert normalized == ["Say ", " now."]
         assert "ˈeɪdə" in result.phonemes
@@ -90,14 +88,10 @@ def test_tts2_non_english_profiles_bypass_english_normalization(monkeypatch: Any
 def test_tts2_adapter_rejects_unrepresentable_pronunciation_overrides() -> None:
     frontend = KittenTTS2G2P("nano", "en", backend=RecordingBackend())
     try:
-
-
         try:
             frontend.phonemize_prepared(
                 "Ada",
-                pronunciation_overrides=(
-                    PronunciationOverride(start=0, end=3, phonemes="ˈʉ"),
-                ),
+                pronunciation_overrides=(PronunciationOverride(start=0, end=3, phonemes="ˈʉ"),),
             )
         except ValueError as exc:
             assert "unsupported Kitten phoneme symbol" in str(exc)
@@ -105,7 +99,6 @@ def test_tts2_adapter_rejects_unrepresentable_pronunciation_overrides() -> None:
             raise AssertionError("an unrepresentable override was silently accepted")
     finally:
         frontend.close()
-
 
 
 def test_english_normalization_expands_times_and_iso_dates() -> None:

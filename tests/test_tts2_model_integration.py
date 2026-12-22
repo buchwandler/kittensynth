@@ -46,6 +46,7 @@ def _voice_model(
         model_id=model_id,
     )
 
+
 def test_from_pretrained_defaults_to_nano_english_int8() -> None:
     default = signature(KittenVoice.from_pretrained).parameters["model"].default
     assert default == "kitten-tts-2-nano-en-int8"

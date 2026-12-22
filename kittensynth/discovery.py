@@ -200,7 +200,7 @@ def discover_models(
     try:
         manager = _manager(cache_dir=cache_dir, offline=offline, catalog_url=catalog_url)
         items = manager.list("kitten", language=language, refresh=refresh)
-        records = tuple(manager.list_voices("kitten", language=language, refresh=False))
+        records = tuple(manager.list_voices("kitten", language=None, refresh=False))
     except CatalogUnavailableError:
         raise
     except CatalogDiscoveryError as exc:

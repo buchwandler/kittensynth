@@ -106,7 +106,7 @@ def test_discover_models_maps_catalog_items_and_voice_metadata(monkeypatch):
     }
     assert manager.calls == [
         ("list", "kitten", "en", True),
-        ("list_voices", "kitten", "en", False),
+        ("list_voices", "kitten", None, False),
     ]
     assert [model.id for model in models] == ["nano-0.8-int8"]
     model = models[0]
@@ -139,6 +139,47 @@ def test_discover_models_maps_catalog_items_and_voice_metadata(monkeypatch):
     assert model.voices[1].languages == ("en", "en-us")
     with pytest.raises(TypeError):
         cast(Any, model.metadata)["changed"] = True
+
+
+def test_discover_models_preserves_multilingual_model_and_voice_languages(monkeypatch):
+    item = _kitten_item(
+        id="kitten-tts-2-mini",
+        voices=("da-freja", "en-danny"),
+        metadata={
+            "family": "mini",
+            "language": "multi",
+            "language_codes": ["da", "en"],
+            "voice_aliases": {"da-freja": "freja", "en-danny": "danny"},
+        },
+    )
+    records = (
+        _voice_record(
+            item,
+            "da-freja",
+            {"language": "da", "locale": "da", "language_label": "Danish"},
+            languages=("da",),
+        ),
+        _voice_record(
+            item,
+            "en-danny",
+            {"language": "en", "locale": "en", "language_label": "English"},
+            languages=("en",),
+        ),
+    )
+    manager = FakeManager([item], records)
+    monkeypatch.setattr(discovery, "_manager", lambda **kwargs: manager)
+
+    model = discovery.discover_models(language="en")[0]
+
+    assert manager.calls == [
+        ("list", "kitten", "en", False),
+        ("list_voices", "kitten", None, False),
+    ]
+    assert model.language == "multi"
+    assert model.metadata["language_codes"] == ["da", "en"]
+    assert model.voice_ids == ("da-freja", "en-danny")
+    assert model.voices[0].languages == ("da",)
+    assert model.voices[1].languages == ("en",)
 
 
 def test_voice_aliases_get_default_english_metadata_without_gender_inference(monkeypatch):

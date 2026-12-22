@@ -2,22 +2,22 @@
 
 ## Ownership
 
-| Concern                                             | Owner                                 |
-| --------------------------------------------------- | ------------------------------------- |
-| semantic written-to-spoken preparation              | caller and KittenSynth English TTS 2 preparation |
-| Kitten 0.8 G2P and token framing                    | `kitteng2p`                           |
-| Kitten TTS 2 profiles, vocabularies, G2P, and framing | `kitteng2p`                         |
-| voice alias/style-row selection                     | `kittensynth`                         |
-| speed-prior application                             | `kittensynth`                         |
-| opt-in TTS 2 text splitting and span rebasing       | `kittensynth`                         |
-| catalog/download/cache/integrity                    | `onnxvoice`                           |
-| ONNX Runtime session/providers                      | `onnxvoice`                           |
-| graph ABI + tail trimming                           | `onnxvoice` Kitten adapter            |
-| ordered G2Lex source selection + occurrence context | `kitteng2p` (Kitten 0.8)              |
-| WAV/container output                                | `kittensynth` convenience result      |
-| static per-model/per-voice level correction         | `kittensynth`                         |
-| BS.1770 calibration measurement tooling             | `benchmarks` / `audiosig`             |
-| final program loudness / mastering                  | caller                                |
+| Concern                                               | Owner                                            |
+| ----------------------------------------------------- | ------------------------------------------------ |
+| semantic written-to-spoken preparation                | caller and KittenSynth English TTS 2 preparation |
+| Kitten 0.8 G2P and token framing                      | `kitteng2p`                                      |
+| Kitten TTS 2 profiles, vocabularies, G2P, and framing | `kitteng2p`                                      |
+| voice alias/style-row selection                       | `kittensynth`                                    |
+| speed-prior application                               | `kittensynth`                                    |
+| opt-in TTS 2 text splitting and span rebasing         | `kittensynth`                                    |
+| catalog/download/cache/integrity                      | `onnxvoice`                                      |
+| ONNX Runtime session/providers                        | `onnxvoice`                                      |
+| graph ABI + tail trimming                             | `onnxvoice` Kitten adapter                       |
+| ordered G2Lex source selection + occurrence context   | `kitteng2p` (Kitten 0.8)                         |
+| WAV/container output                                  | `kittensynth` convenience result                 |
+| static per-model/per-voice level correction           | `kittensynth`                                    |
+| BS.1770 calibration measurement tooling               | `benchmarks` / `audiosig`                        |
+| final program loudness / mastering                    | caller                                           |
 
 ## Exact request measurement
 
