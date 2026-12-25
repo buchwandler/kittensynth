@@ -123,7 +123,6 @@ Explicit catalog defaults take precedence. For TTS 2 families without one, Kitte
 
 `runtime_identity()` returns deterministic engine, KittenSynth, kitteng2p, OnnxVoice, and request-API versions without paths or machine-local state. `request_api_contract()` advertises measurement and opt-in long-text splitting, disabled by default; `SynthesisConfig(long_text_split="sentence")` is supported for TTS 2 only. KittenSynth forwards optional token annotations and IPA overrides without dropping spans, and supports request-level `say_as=characters` spans. Whole-request phonemes, speakers, word timings, and request-level voice controls remain unsupported. No Readio dependency is required.
 
-
 `SayAsSpan(start, end, "characters")` spells ASCII letters and digits using their canonical English names. Whitespace inside the span is ignored. Other symbols, `format`, `detail`, and other interpretations are rejected during measurement. Character names use the request's English phoneme backend directly, so custom lexicons do not change how a character name is spoken.
 
 ## Measure prepared input without inference

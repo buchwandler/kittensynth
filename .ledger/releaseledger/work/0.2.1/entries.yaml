@@ -1,0 +1,34 @@
+schema: releaseledger.entry-batch.v1
+operation: create
+schema_version: 1
+object_type: release_entry_batch
+release_version: 0.2.1
+git_base_ref: 3257bc5ca8a7851159b4a85ba308fd666fb96141
+git_base_sha: 3257bc5ca8a7851159b4a85ba308fd666fb96141
+git_head_ref: 3786e04a5041640616e01251524918f1bf1adbe1
+git_head_sha: 3786e04a5041640616e01251524918f1bf1adbe1
+git_object_format: sha1
+include_merges: nontrivial
+entries:
+  - kind: added
+    summary: Added character spelling for ASCII letters and digits in prepared synthesis and measurement requests
+    status: accepted
+    source_refs:
+      - git:3786e04a5041640616e01251524918f1bf1adbe1
+    paths:
+      - README.md
+      - kittensynth/__init__.py
+      - kittensynth/api_contract.py
+      - kittensynth/types.py
+      - kittensynth/voice.py
+      - pyproject.toml
+      - tests/test_dependency_boundary.py
+      - tests/test_g2p_requests.py
+      - tests/test_identity.py
+      - tests/test_public_api.py
+    sources:
+      - git:3786e04a5041640616e01251524918f1bf1adbe1
+    prs: []
+    issues: []
+    contributors:
+      - "@holgern"

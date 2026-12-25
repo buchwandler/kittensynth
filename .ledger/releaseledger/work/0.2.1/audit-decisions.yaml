@@ -1,0 +1,21 @@
+rows:
+  - sha: 3786e04a5041640616e01251524918f1bf1adbe1
+    inspected: false
+    inspected_paths:
+      - README.md
+      - kittensynth/__init__.py
+      - kittensynth/api_contract.py
+      - kittensynth/types.py
+      - kittensynth/voice.py
+      - pyproject.toml
+      - tests/test_dependency_boundary.py
+      - tests/test_g2p_requests.py
+      - tests/test_identity.py
+      - tests/test_public_api.py
+    observed_behavior: ""
+    public_impact: unknown
+    decision: needs_review
+    target_entry_key: null
+    target_entry_id: null
+    notes: ""
+    stale: false

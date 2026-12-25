@@ -1,0 +1,35 @@
+{
+  "candidate_count": 1,
+  "candidates": [
+    {
+      "additions": 209,
+      "deletions": 15,
+      "patch_file": "3786e04a5041640616e01251524918f1bf1adbe1.patch",
+      "patch_sha256": "71d08320151a708e83143418a428ab710f93fcd09607a29d86e8003db2c5846f",
+      "paths": [
+        "README.md",
+        "kittensynth/__init__.py",
+        "kittensynth/api_contract.py",
+        "kittensynth/types.py",
+        "kittensynth/voice.py",
+        "pyproject.toml",
+        "tests/test_dependency_boundary.py",
+        "tests/test_g2p_requests.py",
+        "tests/test_identity.py",
+        "tests/test_public_api.py"
+      ],
+      "sha": "3786e04a5041640616e01251524918f1bf1adbe1",
+      "short_sha": "3786e04",
+      "source_ref": "git:3786e04a5041640616e01251524918f1bf1adbe1"
+    }
+  ],
+  "git_base_ref": "3257bc5ca8a7851159b4a85ba308fd666fb96141",
+  "git_base_sha": "3257bc5ca8a7851159b4a85ba308fd666fb96141",
+  "git_head_ref": "3786e04a5041640616e01251524918f1bf1adbe1",
+  "git_head_sha": "3786e04a5041640616e01251524918f1bf1adbe1",
+  "git_object_format": "sha1",
+  "include_merges": "nontrivial",
+  "object_type": "git_evidence_manifest",
+  "release_version": "0.2.1",
+  "schema_version": 1
+}

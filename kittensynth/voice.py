@@ -54,7 +54,6 @@ SayAsInput: TypeAlias = (
 )
 
 
-
 def _validate_g2p_options(
     g2p: object | None,
     g2p_config: KittenG2PConfig | None,
@@ -522,9 +521,7 @@ class KittenVoice:
             phoneme_names = tuple(phonemize(name, language="en-us") for name in names)
             if any(not isinstance(value, str) or not value.strip() for value in phoneme_names):
                 raise ValueError("Kitten phoneme backend returned an empty character name")
-            generated.append(
-                PronunciationOverride(start, end, " ".join(phoneme_names))
-            )
+            generated.append(PronunciationOverride(start, end, " ".join(phoneme_names)))
 
         return (*existing, *generated)
 
