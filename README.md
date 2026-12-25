@@ -121,7 +121,10 @@ print(runtime_identity())
 
 Explicit catalog defaults take precedence. For TTS 2 families without one, KittenSynth selects the first English alias; legacy models retain `Jasper` when listed, then the first public alias. Catalog-provided voice metadata is preserved. When a catalog provides only `metadata.voice_aliases`, voices are described with unknown gender and English language defaults; gender is never guessed from an alias.
 
-`runtime_identity()` returns deterministic engine, KittenSynth, kitteng2p, OnnxVoice, and request-API versions without paths or machine-local state. `request_api_contract()` advertises measurement and opt-in long-text splitting, disabled by default; `SynthesisConfig(long_text_split="sentence")` is supported for TTS 2 only. KittenSynth forwards optional token annotations and IPA overrides without dropping spans. Whole-request phonemes, speakers, word timings, and request-level voice controls remain unsupported. No Readio dependency is required.
+`runtime_identity()` returns deterministic engine, KittenSynth, kitteng2p, OnnxVoice, and request-API versions without paths or machine-local state. `request_api_contract()` advertises measurement and opt-in long-text splitting, disabled by default; `SynthesisConfig(long_text_split="sentence")` is supported for TTS 2 only. KittenSynth forwards optional token annotations and IPA overrides without dropping spans, and supports request-level `say_as=characters` spans. Whole-request phonemes, speakers, word timings, and request-level voice controls remain unsupported. No Readio dependency is required.
+
+
+`SayAsSpan(start, end, "characters")` spells ASCII letters and digits using their canonical English names. Whitespace inside the span is ignored. Other symbols, `format`, `detail`, and other interpretations are rejected during measurement. Character names use the request's English phoneme backend directly, so custom lexicons do not change how a character name is spoken.
 
 ## Measure prepared input without inference
 
@@ -184,7 +187,7 @@ with KittenVoice.from_pretrained("nano-0.8-int8", g2p_config=config) as model:
     print(result.metadata["pronunciation_trace"])
 ```
 
-`LinguisticToken` needs only `start`, `end`, and `text` to locate a token. POS, tag, lemma, morphology, and language are optional context; `morph=None` is valid and should not be replaced with a placeholder. Requests without tokens remain valid and use KittenG2P's normal path. Measurement and synthesis pass the same tokens and overrides through the same frontend, so their model-token counts and pronunciation choices agree. Result traces identify source, selector, content hashes, and the decision reason. Calls without a G2P configuration keep the historical eSpeak-only path; `g2p=` remains supported and cannot be combined with `g2p_config=`. `supports_linguistic_tokens=True` means optional source-aligned linguistic context is accepted; callers do not need to reproduce Kitteng2p's internal word boundaries.
+`LinguisticToken` needs only `start`, `end`, and `text` to locate a token. POS, tag, lemma, morphology, and language are optional context; `morph=None` is valid and should not be replaced with a placeholder. Requests without tokens remain valid and use KittenG2P's normal path. Measurement and synthesis pass the same tokens, overrides, and say-as spans through the same frontend, so their model-token counts and pronunciation choices agree. Result traces identify source, selector, content hashes, and the decision reason. Calls without a G2P configuration keep the historical eSpeak-only path; `g2p=` remains supported and cannot be combined with `g2p_config=`. `supports_linguistic_tokens=True` means optional source-aligned linguistic context is accepted; callers do not need to reproduce Kitteng2p's internal word boundaries.
 
 ## Local model
 

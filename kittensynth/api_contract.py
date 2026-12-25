@@ -5,13 +5,14 @@ from __future__ import annotations
 from collections.abc import Mapping
 from types import MappingProxyType
 
-REQUEST_API_VERSION = 2
+REQUEST_API_VERSION = 3
 
 _REQUEST_API_CONTRACT: Mapping[str, str | bool] = MappingProxyType(
     {
         "entrypoint": "KittenVoice.synthesize_prepared",
         "supports_linguistic_tokens": True,
         "supports_pronunciation_overrides": True,
+        "supports_say_as_characters": True,
         "supports_whole_request_phonemes": False,
         "supports_lexicons": True,
         "supports_speakers": False,

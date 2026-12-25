@@ -43,7 +43,7 @@ from .errors import (
     UnsupportedModelError,
 )
 from .identity import runtime_identity
-from .types import SynthesisMeasure, SynthesisResult, VoiceInfo
+from .types import SayAsSpan, SynthesisMeasure, SynthesisResult, VoiceInfo
 from .voice import KittenVoice
 from .voice_bank import DEFAULT_VOICE_ALIASES, VoiceBank
 from .voice_level import (
@@ -100,6 +100,7 @@ __all__ = [
     "SynthesisConfig",
     "SynthesisMeasure",
     "SynthesisResult",
+    "SayAsSpan",
     "VoiceBank",
     "VoiceInfo",
     "CalibrationDataError",

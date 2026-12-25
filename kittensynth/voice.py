@@ -32,7 +32,7 @@ from .errors import (
     ModelInferenceError,
     SynthesisInputTooLongError,
 )
-from .types import SynthesisMeasure, SynthesisResult, VoiceInfo
+from .types import SayAsSpan, SynthesisMeasure, SynthesisResult, VoiceInfo
 from .voice_bank import VoiceBank
 from .voice_level import (
     VoiceCalibrationKey,
@@ -49,6 +49,10 @@ PronunciationInput: TypeAlias = (
     | Mapping[str, Any]
     | None
 )
+SayAsInput: TypeAlias = (
+    Sequence[SayAsSpan | Mapping[str, Any]] | SayAsSpan | Mapping[str, Any] | None
+)
+
 
 
 def _validate_g2p_options(
@@ -68,7 +72,7 @@ def _validate_g2p_options(
 def _control_values(value: Any) -> tuple[Any, ...]:
     if value is None:
         return ()
-    if isinstance(value, (LinguisticToken, PronunciationOverride, Mapping)):
+    if isinstance(value, (LinguisticToken, PronunciationOverride, SayAsSpan, Mapping)):
         return (value,)
     return tuple(value)
 
@@ -444,6 +448,86 @@ class KittenVoice:
             kwargs[name] = value
         return method(text, **kwargs)
 
+    def _say_as_pronunciation_overrides(
+        self,
+        text: str,
+        say_as: SayAsInput,
+        pronunciation_overrides: PronunciationInput,
+    ) -> PronunciationInput:
+        if say_as is None:
+            return pronunciation_overrides
+        values = _control_values(say_as)
+        if not values:
+            return pronunciation_overrides
+
+        backend = getattr(self.g2p, "backend", None)
+        phonemize = getattr(backend, "phonemize", None)
+        if not callable(phonemize):
+            raise TypeError(
+                "Kitten character spelling requires a G2P with an English phoneme backend"
+            )
+
+        existing = tuple(_control_values(pronunciation_overrides))
+        generated: list[PronunciationOverride] = []
+        previous_end = -1
+        for value in values:
+            if isinstance(value, Mapping):
+                start = value.get("start")
+                end = value.get("end")
+                interpret_as = value.get("interpret_as")
+                format_value = value.get("format")
+                detail = value.get("detail")
+            else:
+                start = value.start
+                end = value.end
+                interpret_as = value.interpret_as
+                format_value = value.format
+                detail = value.detail
+            if (
+                type(start) is not int
+                or type(end) is not int
+                or start < 0
+                or end <= start
+                or end > len(text)
+            ):
+                raise ValueError(
+                    "Kitten say_as span must be a non-empty range within the request text"
+                )
+            if start < previous_end:
+                raise ValueError("Kitten say_as spans must not overlap")
+            previous_end = end
+            if interpret_as != "characters":
+                raise ValueError(f"Kitten does not support say_as={interpret_as!r}")
+            if format_value is not None or detail is not None:
+                raise ValueError("Kitten say_as=characters does not support format or detail")
+            if any(
+                max(start, item_start) < min(end, item_end)
+                for item_start, item_end in (_control_span(item) for item in existing)
+            ):
+                raise ValueError("say_as spans cannot overlap pronunciation overrides")
+
+            names: list[str] = []
+            for character in text[start:end]:
+                if character.isspace():
+                    continue
+                if not character.isascii() or not character.isalnum():
+                    raise ValueError(
+                        "Kitten say_as=characters supports ASCII letters and digits only; "
+                        f"unsupported character {character!r}"
+                    )
+                names.append(character.upper())
+            if not names:
+                raise ValueError("Kitten say_as=characters requires at least one letter or digit")
+
+            phoneme_names = tuple(phonemize(name, language="en-us") for name in names)
+            if any(not isinstance(value, str) or not value.strip() for value in phoneme_names):
+                raise ValueError("Kitten phoneme backend returned an empty character name")
+            generated.append(
+                PronunciationOverride(start, end, " ".join(phoneme_names))
+            )
+
+        return (*existing, *generated)
+
     def _prepare_long_text_chunks(
         self,
         text: str,
@@ -539,6 +623,7 @@ class KittenVoice:
         *,
         tokens: TokenInput = None,
         pronunciation_overrides: PronunciationInput = None,
+        say_as: SayAsInput = None,
         config: SynthesisConfig | None = None,
     ) -> SynthesisMeasure:
         """Measure exact model tokens without acoustic inference."""
@@ -549,6 +634,9 @@ class KittenVoice:
             raise InvalidSynthesisConfigError(
                 "long_text_split='sentence' is only supported for Kitten TTS 2 models"
             )
+        pronunciation_overrides = self._say_as_pronunciation_overrides(
+            text, say_as, pronunciation_overrides
+        )
         frontend = self._prepare_text(
             text, tokens=tokens, pronunciation_overrides=pronunciation_overrides
         )
@@ -586,6 +674,7 @@ class KittenVoice:
         config: SynthesisConfig | None = None,
         tokens: TokenInput = None,
         pronunciation_overrides: PronunciationInput = None,
+        say_as: SayAsInput = None,
     ) -> SynthesisResult:
         synthesis_config = (
             config.validated() if config is not None else SynthesisConfig(speed=speed).validated()
@@ -594,6 +683,9 @@ class KittenVoice:
             raise InvalidSynthesisConfigError(
                 "long_text_split='sentence' is only supported for Kitten TTS 2 models"
             )
+        pronunciation_overrides = self._say_as_pronunciation_overrides(
+            text, say_as, pronunciation_overrides
+        )
         frontend = self._prepare_text(
             text, tokens=tokens, pronunciation_overrides=pronunciation_overrides
         )

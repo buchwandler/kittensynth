@@ -18,7 +18,7 @@ keywords = ["tts", "kitten", "kittentts", "onnx", "onnxruntime", "speech"]
 dependencies = [
   "numpy>=1.23",
   "kitteng2p>=0.2.0,<0.3",
-  "onnxvoice>=0.2.10,<0.3",
+  "onnxvoice>=0.2.18,<0.3",
   "audiosig>=0.1.4,<0.2",
   "num2words>=0.5.14,<0.6",
 ]
@@ -32,9 +32,9 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-huggingface = ["onnxvoice[huggingface]>=0.2.10,<0.3"]
-cpu = ["onnxvoice[cpu,huggingface]>=0.2.10,<0.3"]
-gpu = ["onnxvoice[gpu,huggingface]>=0.2.10,<0.3"]
+huggingface = ["onnxvoice[huggingface]>=0.2.18,<0.3"]
+cpu = ["onnxvoice[cpu,huggingface]>=0.2.18,<0.3"]
+gpu = ["onnxvoice[gpu,huggingface]>=0.2.18,<0.3"]
 bundled-g2p = ["kitteng2p[bundled]>=0.2.0,<0.3"]
 docs = [
   "sphinx>=7.0.0",

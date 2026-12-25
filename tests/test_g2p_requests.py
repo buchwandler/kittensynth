@@ -13,6 +13,7 @@ from kittensynth import (
     KittenVoice,
     LinguisticToken,
     PronunciationOverride,
+    SayAsSpan,
 )
 
 
@@ -38,6 +39,19 @@ class TextBackend:
     def phonemize(self, text: str, *, language: str) -> str:
         assert language == "en-us"
         return "həloʊ"
+
+    def close(self) -> None:
+        pass
+
+
+class CharacterNameBackend:
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def phonemize(self, text: str, *, language: str) -> str:
+        assert language == "en-us"
+        self.calls.append(text)
+        return {"A": "a", "R": "b", "T": "c"}.get(text, "həloʊ")
 
     def close(self) -> None:
         pass
@@ -238,3 +252,38 @@ def test_custom_g2p_and_g2p_config_are_rejected_as_ambiguous(tmp_path):
             g2p=LegacyG2P(),
             g2p_config=KittenG2PConfig(),
         )
+
+
+def test_say_as_characters_uses_character_names_for_measurement_and_synthesis(tmp_path):
+    backend = CharacterNameBackend()
+    voice, runtime = make_voice(tmp_path, g2p=KittenG2P(backend=backend))
+    text = "A R T"
+    say_as = (SayAsSpan(0, len(text), "characters"),)
+
+    measured = voice.measure_prepared(text, say_as=say_as)
+    assert runtime.inputs == []
+    result = voice.synthesize_prepared(text, say_as=say_as)
+
+    assert backend.calls == ["A", "R", "T", "A", "R", "T"]
+    assert measured.token_count == result.metadata["token_count"]
+    assert result.metadata["phonemes"] == "a b c"
+    trace = result.metadata["pronunciation_trace"][0]
+    assert (trace["text"], trace["start"], trace["end"], trace["phonemes"]) == (
+        "A R T",
+        0,
+        len(text),
+        "a b c",
+    )
+    assert trace["source"] == "explicit"
+    assert len(runtime.inputs) == 1
+    voice.close()
+
+
+def test_say_as_characters_rejects_unsupported_text_and_interpretations(tmp_path):
+    voice, _runtime = make_voice(tmp_path, g2p=KittenG2P(backend=TextBackend()))
+
+    with pytest.raises(ValueError, match="ASCII letters and digits only"):
+        voice.measure_prepared("é", say_as=(SayAsSpan(0, 1, "characters"),))
+    with pytest.raises(ValueError, match="does not support say_as='date'"):
+        voice.measure_prepared("A", say_as=(SayAsSpan(0, 1, "date"),))
+    voice.close()

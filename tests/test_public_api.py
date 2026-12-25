@@ -19,6 +19,7 @@ def test_readio_expected_public_api_and_typed_errors_are_exported():
         "G2LexFileRef",
         "LinguisticToken",
         "PronunciationOverride",
+        "SayAsSpan",
         "PronunciationTrace",
         "discover_lexicons",
         "inspect_g2lex_file",
@@ -52,6 +53,7 @@ def test_request_api_contract_is_truthful_and_public():
         "entrypoint": "KittenVoice.synthesize_prepared",
         "supports_linguistic_tokens": True,
         "supports_pronunciation_overrides": True,
+        "supports_say_as_characters": True,
         "supports_lexicons": True,
         "supports_whole_request_phonemes": False,
         "supports_speakers": False,
@@ -66,7 +68,7 @@ def test_request_api_contract_is_truthful_and_public():
         "measurement_metric": "model_tokens",
     }
 
-    assert kittensynth.REQUEST_API_VERSION == 2
+    assert kittensynth.REQUEST_API_VERSION == 3
     assert "REQUEST_API_VERSION" in kittensynth.__all__
     assert "request_api_contract" in kittensynth.__all__
     assert dict(kittensynth.request_api_contract()) == expected
@@ -78,8 +80,8 @@ def test_request_api_contract_is_truthful_and_public():
         raise AssertionError("request API contract must be immutable")
 
 
-def test_request_api_v2_exposes_optional_linguistic_inputs_on_both_paths():
-    assert kittensynth.REQUEST_API_VERSION == 2
+def test_request_api_v3_exposes_linguistic_and_character_inputs_on_both_paths():
+    assert kittensynth.REQUEST_API_VERSION == 3
     for entrypoint in (
         kittensynth.KittenVoice.measure_prepared,
         kittensynth.KittenVoice.synthesize_prepared,
@@ -87,9 +89,10 @@ def test_request_api_v2_exposes_optional_linguistic_inputs_on_both_paths():
         parameters = signature(entrypoint).parameters
         assert parameters["tokens"].default is None
         assert parameters["pronunciation_overrides"].default is None
+        assert parameters["say_as"].default is None
 
     assert signature(kittensynth.KittenVoice.measure_prepared).parameters["config"].default is None
-    assert kittensynth.runtime_identity()["request_api_version"] == "2"
+    assert kittensynth.runtime_identity()["request_api_version"] == "3"
 
 
 def test_measurement_public_api_import_does_not_load_onnx_runtime():

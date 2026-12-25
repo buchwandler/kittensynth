@@ -12,6 +12,31 @@ import numpy as np
 
 
 @dataclass(frozen=True, slots=True)
+class SayAsSpan:
+    """A text range interpreted using one portable say-as mode."""
+
+    start: int
+    end: int
+    interpret_as: str
+    format: str | None = None
+    detail: str | None = None
+
+    def __post_init__(self) -> None:
+        if isinstance(self.start, bool) or not isinstance(self.start, int):
+            raise TypeError("SayAsSpan start must be an integer")
+        if isinstance(self.end, bool) or not isinstance(self.end, int):
+            raise TypeError("SayAsSpan end must be an integer")
+        if self.start < 0 or self.end <= self.start:
+            raise ValueError("SayAsSpan must have a non-empty, non-negative range")
+        if not isinstance(self.interpret_as, str) or not self.interpret_as.strip():
+            raise ValueError("SayAsSpan interpret_as must be a non-empty string")
+        if self.format is not None and not isinstance(self.format, str):
+            raise TypeError("SayAsSpan format must be a string or None")
+        if self.detail is not None and not isinstance(self.detail, str):
+            raise TypeError("SayAsSpan detail must be a string or None")
+
+
+@dataclass(frozen=True, slots=True)
 class VoiceInfo:
     name: str
     internal_id: str

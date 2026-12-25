@@ -38,3 +38,23 @@ def test_kitteng2p_dependency_floors_match_the_tts2_profile_release():
 
     assert base == "kitteng2p>=0.2.0,<0.3"
     assert bundled == "kitteng2p[bundled]>=0.2.0,<0.3"
+
+
+def test_onnxvoice_dependency_floor_supports_kitten_tts2_catalog():
+    data = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+    dependencies = [
+        *data["project"]["dependencies"],
+        *(
+            dependency
+            for group in data["project"].get("optional-dependencies", {}).values()
+            for dependency in group
+        ),
+    ]
+    onnxvoice = [
+        dependency
+        for dependency in dependencies
+        if dependency.split("[", 1)[0].startswith("onnxvoice")
+    ]
+
+    assert onnxvoice
+    assert all(">=0.2.18,<0.3" in dependency for dependency in onnxvoice)
